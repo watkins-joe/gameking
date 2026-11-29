@@ -1,7 +1,11 @@
 {
   "name": "gameking",
   "private": true,
+<<<<<<< Updated upstream
   "version": "1.5.0",
+=======
+  "version": "1.4.1",
+>>>>>>> Stashed changes
   "type": "module",
   "scripts": {
     "dev": "vite",
