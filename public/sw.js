@@ -1,4 +1,4 @@
-const CACHE_NAME = "gameking-app-v1";
+const CACHE_NAME = "gameking-app-v2";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -43,9 +43,9 @@ self.addEventListener("fetch", (event) => {
         .then((response) => {
           if (response.ok) {
             const responseCopy = response.clone();
-            caches.open(CACHE_NAME).then((cache) =>
-              cache.put("/index.html", responseCopy),
-            );
+            caches
+              .open(CACHE_NAME)
+              .then((cache) => cache.put("/index.html", responseCopy));
           }
           return response;
         })
@@ -60,19 +60,17 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Stale-while-revalidate: serve cache fast, refresh in background
   event.respondWith(
-    caches.match(request).then(
-      (cachedResponse) =>
-        cachedResponse ??
-        fetch(request).then((response) => {
-          if (response.ok) {
-            const responseCopy = response.clone();
-            caches.open(CACHE_NAME).then((cache) =>
-              cache.put(request, responseCopy),
-            );
-          }
+    caches.open(CACHE_NAME).then(async (cache) => {
+      const cached = await cache.match(request);
+      const network = fetch(request)
+        .then((response) => {
+          if (response.ok) cache.put(request, response.clone());
           return response;
-        }),
-    ),
+        })
+        .catch(() => cached);
+      return cached ?? network;
+    }),
   );
 });

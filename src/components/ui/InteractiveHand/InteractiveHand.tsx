@@ -83,7 +83,7 @@ function InteractiveHand({
       {handState[0].map((card, index) => {
         const asset =
           card.cardId === null
-            ? { src: "/assets/cards/back.png", alt: "Card Back" }
+            ? { src: "/assets/cards/back-v2.png", alt: "Card Back" }
             : game.getCardAsset(card.cardId);
 
         return (
