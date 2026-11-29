@@ -6,6 +6,9 @@
   img {
     display: block;
     width: 100%;
+    height: auto;
+    aspect-ratio: 80 / 124;
+    object-fit: fill;
     min-width: 0;
     user-select: none;
   }
