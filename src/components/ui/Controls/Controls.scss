@@ -46,11 +46,16 @@
 }
 
 .game-info {
-  font-family: monospace;
+  font-family: "Arial";
+  font-weight: 600;
   color: white;
   display: flex;
   flex-direction: row;
   justify-content: space-between;
+
+  button {
+    text-shadow: 2px 2px 0px rgb(0, 0, 0);
+  }
 
   .game-name {
     border: 0;
