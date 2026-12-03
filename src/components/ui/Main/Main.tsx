@@ -361,7 +361,7 @@ function Main() {
           : shuffle(CARDS).slice(0, INITIAL_HAND_STATE.length);
       const dealtCards = dealtCardIds.map((cardId) => ({
         cardId,
-        isHeld: isRoyalFlushDebug,
+        isHeld: isRoyalFlushDebug || isThreeOfAKindDebug,
       }));
 
       showCards(dealtCards, () => {
@@ -376,7 +376,7 @@ function Main() {
 
     const highlightBetColumn = (highlightedBet: BetAmount) => {
       setActiveBetColumn(highlightedBet);
-      soundManager.play("click");
+      soundManager.play("bet");
       dealTimeoutRef.current = window.setTimeout(() => {
         if (highlightedBet === bet) {
           dealCards();

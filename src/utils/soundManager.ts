@@ -1,4 +1,5 @@
 const SOUND_URLS = {
+  bet: "/assets/sounds/BetType1.ogg",
   click: "/assets/sounds/click.ogg",
   winCounter: "/assets/sounds/winCounter.ogg",
   win: "/assets/sounds/win.ogg",
@@ -128,7 +129,9 @@ class SoundManager {
 
       const context = this.getContext();
       if (context.state === "suspended" || !this.isUnlocked) {
-        console.warn('Sound "winCounter" cannot play before audio is unlocked.');
+        console.warn(
+          'Sound "winCounter" cannot play before audio is unlocked.',
+        );
         return;
       }
 

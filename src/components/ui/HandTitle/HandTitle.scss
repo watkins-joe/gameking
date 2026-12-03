@@ -9,9 +9,12 @@
   letter-spacing: 0.05rem;
   line-height: 0;
 
-  .casino-font {
+  .credit-meter {
     font-size: 2rem;
-    letter-spacing: 0.25rem;
+    letter-spacing: 0.15rem;
+    color: #bc0033;
+    -webkit-text-stroke: 3px #ffde02;
+    paint-order: stroke fill;
   }
 
   .initial-hand-rank {
