@@ -6,14 +6,16 @@ interface WinMeterProps {
 
 function WinMeter({ winCredits }: WinMeterProps) {
   const hasWin = winCredits > 0;
+  const displayText = `WIN ${hasWin ? Math.floor(winCredits) : ""}`;
 
   return (
     <div
       className={`win-meter credit-meter${hasWin ? " is-visible" : ""}`}
+      data-text={displayText}
       aria-live="polite"
       aria-hidden={!hasWin}
     >
-      WIN {hasWin ? Math.floor(winCredits) : ""}
+      {displayText}
     </div>
   );
 }

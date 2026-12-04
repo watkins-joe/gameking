@@ -22,6 +22,7 @@ function HandTitle({ gameState, title }: HandTitleProps) {
               ? "credit-meter"
               : ""
         }
+        data-text={isResolvedWin ? title : undefined}
       >
         {title}
       </span>
