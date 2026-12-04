@@ -20,11 +20,12 @@
 
   .initial-hand-rank {
     color: white;
-    font-family: monospace;
-    font-size: 1rem;
+    font-family: "IGTPokerCredit Regular", Arial;
+    font-size: 1.5rem;
     font-weight: 800;
-    letter-spacing: 0.05rem;
+    letter-spacing: 0.2rem;
     text-transform: uppercase;
-    text-shadow: 2px 2px 0px rgb(0, 0, 0);
+    -webkit-text-stroke: 3px black;
+    paint-order: stroke fill;
   }
 }

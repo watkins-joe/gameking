@@ -29,6 +29,8 @@ import {
 } from "../../../utils/balanceStorage";
 import { CARDS, shuffle } from "../../../utils/cards";
 import {
+  FOUR_OF_A_KIND_DEBUG_HAND,
+  parseDebugHand,
   ROYAL_FLUSH_DEBUG_HAND,
   THREE_OF_A_KIND_DEBUG_HAND,
 } from "../../../utils/debugHands";
@@ -57,6 +59,14 @@ const RESET_CONFIRMATION_TIMEOUT_MS = 5000;
 interface HandResult {
   rank: HandRank;
   title: string;
+  payoutCredits: number;
+}
+
+interface HandTrace {
+  phase: "deal" | "draw";
+  gameId: GameId;
+  cardIds: number[];
+  rank: HandRank;
   payoutCredits: number;
 }
 
@@ -130,6 +140,7 @@ function Main() {
     INITIAL_HAND_STATE.map((card) => ({ ...card })),
   );
   const [handResult, setHandResult] = useState<HandResult | null>(null);
+  const [handTrace, setHandTrace] = useState<HandTrace | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [isBetting, setIsBetting] = useState(false);
   const [activeModal, setActiveModal] = useState<
@@ -150,13 +161,16 @@ function Main() {
 
   const denominationValueCents = DENOMINATIONS[denomination].valueCents;
   const selectedGame = GAMES[selectedGameId];
+  const debugParams = new URLSearchParams(window.location.search);
+  const isHandTraceEnabled = debugParams.get("trace") === "hand";
+  const debugMode = import.meta.env.DEV ? debugParams.get("debug") : null;
   const isRoyalFlushDebug =
-    import.meta.env.DEV &&
-    new URLSearchParams(window.location.search).get("debug") === "royal-flush";
+    debugMode === "royal-flush";
   const isThreeOfAKindDebug =
-    import.meta.env.DEV &&
-    new URLSearchParams(window.location.search).get("debug") ===
-      "three-of-a-kind";
+    debugMode === "three-of-a-kind";
+  const isFourOfAKindDebug =
+    debugMode === "four-of-a-kind";
+  const isCustomHandDebug = debugMode === "custom-hand";
   const betCostCents = currentBet * denominationValueCents;
   const canAffordBet = balanceCents >= betCostCents;
   const maxBet = BETTING_OPTIONS[BETTING_OPTIONS.length - 1];
@@ -325,6 +339,28 @@ function Main() {
         };
   }
 
+  function recordHandTrace(
+    phase: HandTrace["phase"],
+    cards: INITIAL_HAND_STATE_TYPE,
+    game: GameDefinition,
+    result: HandResult | null,
+  ) {
+    if (!isHandTraceEnabled) return;
+
+    const cardIds = cards.flatMap((card) =>
+      card.cardId === null ? [] : [card.cardId],
+    );
+    if (cardIds.length !== INITIAL_HAND_STATE.length) return;
+
+    setHandTrace({
+      phase,
+      gameId: game.id,
+      cardIds,
+      rank: game.evaluateHand(cardIds),
+      payoutCredits: result?.payoutCredits ?? 0,
+    });
+  }
+
   function handleDeal(bet: BetAmount = currentBet) {
     const wagerCostCents = bet * denominationValueCents;
     if (
@@ -337,6 +373,22 @@ function Main() {
       return;
     }
 
+    let customDebugHand: number[] | null = null;
+    if (isCustomHandDebug) {
+      try {
+        const cards = debugParams.get("cards");
+        if (cards === null) {
+          throw new Error(
+            "Add a cards query parameter, for example cards=[46,23,10,17,8].",
+          );
+        }
+        customDebugHand = parseDebugHand(cards);
+      } catch (error) {
+        console.error("Unable to deal the custom debug hand.", error);
+        return;
+      }
+    }
+
     const shouldCountUpPaytable = lastDealtBetRef.current !== bet;
     lastDealtBetRef.current = bet;
 
@@ -347,6 +399,7 @@ function Main() {
     setDisplayBalanceCents((balance) => balance - wagerCostCents);
     setWinCredits(0);
     setHandResult(null);
+    setHandTrace(null);
     setGameState(GAME_STATES.Game_Over);
     setHandState(INITIAL_HAND_STATE.map((card) => ({ ...card })));
 
@@ -354,18 +407,25 @@ function Main() {
 
     const dealCards = () => {
       setIsBetting(false);
-      const dealtCardIds = isRoyalFlushDebug
+      const dealtCardIds = customDebugHand
+        ? customDebugHand
+        : isRoyalFlushDebug
         ? ROYAL_FLUSH_DEBUG_HAND
         : isThreeOfAKindDebug
           ? THREE_OF_A_KIND_DEBUG_HAND
-          : shuffle(CARDS).slice(0, INITIAL_HAND_STATE.length);
+          : isFourOfAKindDebug
+            ? FOUR_OF_A_KIND_DEBUG_HAND
+            : shuffle(CARDS).slice(0, INITIAL_HAND_STATE.length);
       const dealtCards = dealtCardIds.map((cardId) => ({
         cardId,
-        isHeld: isRoyalFlushDebug || isThreeOfAKindDebug,
+        isHeld:
+          !customDebugHand &&
+          (isRoyalFlushDebug || isThreeOfAKindDebug || isFourOfAKindDebug),
       }));
 
       showCards(dealtCards, () => {
         const result = getHandResult(dealtCards, bet, selectedGame);
+        recordHandTrace("deal", dealtCards, selectedGame, result);
         if (result && result.payoutCredits > 0) {
           soundManager.play("win");
         }
@@ -429,6 +489,7 @@ function Main() {
     setWinCredits(0);
     showCards(finalHand, (drawnCards) => {
       const result = getHandResult(drawnCards);
+      recordHandTrace("draw", drawnCards, selectedGame, result);
       const payoutCents = (result?.payoutCredits ?? 0) * denominationValueCents;
 
       setHandResult(result);
@@ -506,6 +567,7 @@ function Main() {
 
     setSelectedGameId(gameId);
     setHandResult(null);
+    setHandTrace(null);
     setWinCredits(0);
     setGameState(GAME_STATES.Game_Over);
     setHandState(INITIAL_HAND_STATE.map((card) => ({ ...card })));
@@ -561,6 +623,50 @@ function Main() {
         game={selectedGame}
         onCardClick={handleCardClick}
       />
+      {isHandTraceEnabled && (
+        <div className="hand-trace" aria-live="polite">
+          {handTrace ? (
+            <>
+              <div>
+                {handTrace.phase.toUpperCase()} / {handTrace.gameId}
+              </div>
+              <div>Evaluated IDs: {handTrace.cardIds.join(", ")}</div>
+              <div>
+                Rank: {handTrace.rank} /{" "}
+                {GAMES[handTrace.gameId].handNames[handTrace.rank] ??
+                  handTrace.rank}{" "}
+                / payout: {handTrace.payoutCredits}
+              </div>
+              <div>
+                Evaluated assets:{" "}
+                {handTrace.cardIds
+                  .map((cardId) =>
+                    GAMES[handTrace.gameId].getCardAsset(cardId).src
+                      .split("/")
+                      .pop(),
+                  )
+                  .join(", ")}
+              </div>
+            </>
+          ) : (
+            <div>Hand trace enabled. Deal a hand to capture the evaluation.</div>
+          )}
+          <div>
+            Visible IDs:{" "}
+            {handState.map((card) => card.cardId ?? "back").join(", ")}
+          </div>
+          <div>
+            Visible assets:{" "}
+            {handState
+              .map((card) =>
+                card.cardId === null
+                  ? "back-v2.png"
+                  : selectedGame.getCardAsset(card.cardId).src.split("/").pop(),
+              )
+              .join(", ")}
+          </div>
+        </div>
+      )}
       <div id="meters">
         <WinMeter winCredits={winCredits} />
         <CreditMeter

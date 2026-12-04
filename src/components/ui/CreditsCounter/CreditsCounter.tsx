@@ -24,9 +24,14 @@ export function CreditMeter({
       onClick={onModeChange}
     >
       {creditsMode ? (
-        <output className="credit-meter">CREDIT {credits}</output>
+        <output className="credit-meter" data-text={`CREDIT ${credits}`}>
+          CREDIT {credits}
+        </output>
       ) : (
-        <output className="credit-meter">
+        <output
+          className="credit-meter"
+          data-text={`CREDIT $${amountDollars.toFixed(2)}`}
+        >
           CREDIT ${amountDollars.toFixed(2)}
         </output>
       )}

@@ -65,17 +65,23 @@ html {
 }
 
 .credit-meter {
-  font-size: 3rem;
+  font-size: 2rem;
   font-family: "IGTPokerCredit Regular", sans-serif;
   font-weight: 400;
   color: #bc0033;
   display: inline-block;
-  -webkit-text-stroke: 3px #ffe33b;
+  -webkit-text-stroke: 2px #ffe33b;
   paint-order: stroke fill;
 
-  letter-spacing: 5px;
+  letter-spacing: 3px;
+  filter: drop-shadow(0px 1.35px #000);
 }
 
-#meters .credit-meter {
-  filter: drop-shadow(0.6px 2px #000);
+#meters {
+  .credit-meter::before {
+    .credit-meter {
+      font-size: 2rem;
+      letter-spacing: 2.4px;
+    }
+  }
 }

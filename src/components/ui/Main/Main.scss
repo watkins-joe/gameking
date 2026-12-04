@@ -11,11 +11,6 @@
   display: flex;
   justify-content: space-between;
   margin-top: 0.7rem;
-
-  .credit-meter {
-    font-size: 2rem;
-    letter-spacing: 2.4px;
-  }
 }
 
 .app-version {
@@ -27,4 +22,14 @@
   font-size: 0.25rem;
   line-height: 1;
   pointer-events: none;
+}
+
+.hand-trace {
+  padding: 0.25rem 0.4rem;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 0.2rem;
+  background: rgba(0, 0, 0, 0.75);
+  color: white;
+  font: 0.55rem/1.35 monospace;
+  overflow-wrap: anywhere;
 }
