@@ -1,6 +1,7 @@
 export const ROYAL_FLUSH_DEBUG_HAND = [8, 9, 10, 11, 12] as const;
 export const THREE_OF_A_KIND_DEBUG_HAND = [5, 18, 31, 12, 8] as const;
 export const FOUR_OF_A_KIND_DEBUG_HAND = [7, 20, 33, 0, 14] as const;
+export const FOUR_DEUCES_DEBUG_HAND = [0, 13, 26, 39, 1] as const;
 
 export function parseDebugHand(input: string): number[] {
   let value = input.trim();

@@ -9,6 +9,11 @@
   letter-spacing: 0.05rem;
   line-height: 0;
 
+  .hand-rank {
+    display: inline-block;
+    white-space: nowrap;
+  }
+
   .initial-hand-rank {
     color: white;
     font-family: "IGTPokerCredit Regular", Arial;

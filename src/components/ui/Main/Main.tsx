@@ -29,6 +29,7 @@ import {
 } from "../../../utils/balanceStorage";
 import { CARDS, shuffle } from "../../../utils/cards";
 import {
+  FOUR_DEUCES_DEBUG_HAND,
   FOUR_OF_A_KIND_DEBUG_HAND,
   parseDebugHand,
   ROYAL_FLUSH_DEBUG_HAND,
@@ -170,6 +171,7 @@ function Main() {
     debugMode === "three-of-a-kind";
   const isFourOfAKindDebug =
     debugMode === "four-of-a-kind";
+  const isFourDeucesDebug = debugMode === "four-deuces";
   const isCustomHandDebug = debugMode === "custom-hand";
   const betCostCents = currentBet * denominationValueCents;
   const canAffordBet = balanceCents >= betCostCents;
@@ -415,12 +417,17 @@ function Main() {
           ? THREE_OF_A_KIND_DEBUG_HAND
           : isFourOfAKindDebug
             ? FOUR_OF_A_KIND_DEBUG_HAND
+            : isFourDeucesDebug
+              ? FOUR_DEUCES_DEBUG_HAND
             : shuffle(CARDS).slice(0, INITIAL_HAND_STATE.length);
       const dealtCards = dealtCardIds.map((cardId) => ({
         cardId,
         isHeld:
           !customDebugHand &&
-          (isRoyalFlushDebug || isThreeOfAKindDebug || isFourOfAKindDebug),
+          (isRoyalFlushDebug ||
+            isThreeOfAKindDebug ||
+            isFourOfAKindDebug ||
+            isFourDeucesDebug),
       }));
 
       showCards(dealtCards, () => {

@@ -1,7 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { DEUCES_WILD_HAND_TYPES } from "../config/deucesWildConfig";
 import { evaluateDeucesWildHand } from "./evaluateDeucesWildHand";
-import { FOUR_OF_A_KIND_DEBUG_HAND, parseDebugHand } from "./debugHands";
+import {
+  FOUR_DEUCES_DEBUG_HAND,
+  FOUR_OF_A_KIND_DEBUG_HAND,
+  parseDebugHand,
+} from "./debugHands";
+
+describe("four deuces debug hand", () => {
+  it("contains four twos and a three", () => {
+    expect(FOUR_DEUCES_DEBUG_HAND.map((cardId) => (cardId % 13) + 2)).toEqual([
+      2, 2, 2, 2, 3,
+    ]);
+    expect(evaluateDeucesWildHand(FOUR_DEUCES_DEBUG_HAND)).toBe(
+      DEUCES_WILD_HAND_TYPES.FOUR_DEUCES,
+    );
+  });
+});
 
 describe("four of a kind debug hand", () => {
   it("includes the nine of spades and a wild deuce and evaluates as four of a kind", () => {
