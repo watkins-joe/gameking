@@ -20,7 +20,7 @@ interface ControlsProps {
   canDraw: boolean;
   isDrawing: boolean;
   onBetChange: (bet: BetAmount) => void;
-  onDeal: (bet?: BetAmount) => void;
+  onDeal: (bet?: BetAmount, forceCountUpPaytable?: boolean) => void;
   onDraw: () => void;
   onResetBalance: () => void;
   onDenomClick: () => void;
@@ -95,7 +95,7 @@ function Controls({
             onButtonClick={() => {
               const maxBet = BETTING_OPTIONS[BETTING_OPTIONS.length - 1];
               onBetChange(maxBet);
-              onDeal(maxBet);
+              onDeal(maxBet, true);
             }}
           />
           <Button

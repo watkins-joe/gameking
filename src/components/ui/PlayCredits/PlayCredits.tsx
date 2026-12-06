@@ -1,19 +1,17 @@
-import { BETTING_OPTIONS } from "../../../config/gameConfig";
 import "./PlayCredits.scss";
 
-// TODO: Make this a prop, as some games may have larger max bets.
-// interface PlayCreditsProps {
-//   maxBet: BetAmount;
-// }
+interface PlayCreditsProps {
+  text: string;
+}
 
-function PlayCredits() {
+function PlayCredits({ text }: PlayCreditsProps) {
   return (
     <div className="play-credits--container">
       <span
         className="play-credits--text credit-meter"
-        data-text={`PLAY ${BETTING_OPTIONS[BETTING_OPTIONS.length - 1]} CREDITS`}
+        data-text={text}
       >
-        PLAY {BETTING_OPTIONS[BETTING_OPTIONS.length - 1]} CREDITS
+        {text}
       </span>
     </div>
   );

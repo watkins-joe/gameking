@@ -18,6 +18,23 @@ import {
   type INITIAL_HAND_STATE_TYPE,
 } from "../../../config/hands";
 import {
+  adjustBalanceCents,
+  revealCard,
+  setBalanceCents,
+  setCurrentBet,
+  setDenomination,
+  setDisplayBalanceCents,
+  setGameState,
+  setHandResult,
+  setHandState,
+  setSelectedGameId,
+  setWinCredits,
+  STARTING_BALANCE_CENTS,
+  toggleCardHold,
+  type HandResult,
+} from "../../../store/gameplaySlice";
+import { useAppDispatch, useAppSelector } from "../../../store/hooks";
+import {
   saveBalanceCents,
   saveDenomination,
   saveSelectedGame,
@@ -36,23 +53,6 @@ import {
   loadSoundVolume,
   saveSoundVolume,
 } from "../../../utils/volumeStorage";
-import {
-  STARTING_BALANCE_CENTS,
-  adjustBalanceCents,
-  revealCard,
-  setBalanceCents,
-  setCurrentBet,
-  setDenomination,
-  setDisplayBalanceCents,
-  setGameState,
-  setHandResult,
-  setHandState,
-  setSelectedGameId,
-  setWinCredits,
-  toggleCardHold,
-  type HandResult,
-} from "../../../store/gameplaySlice";
-import { useAppDispatch, useAppSelector } from "../../../store/hooks";
 import Controls from "../Controls/Controls";
 import { CreditMeter } from "../CreditsCounter/CreditsCounter";
 import DenomModal from "../DenomModal/DenomModal";
@@ -66,6 +66,9 @@ import "./Main.scss";
 const DEAL_CARD_DELAY_MS = 120;
 const BET_COLUMN_DELAY_MS = 180;
 const RESET_CONFIRMATION_TIMEOUT_MS = 5000;
+const PLAY_CREDITS_INITIAL_DELAY_MS = 10000;
+const PLAY_CREDITS_VISIBLE_MS = 5000;
+const PLAY_CREDITS_HIDDEN_MS = 5000;
 
 interface HandTrace {
   phase: "deal" | "draw";
@@ -133,24 +136,26 @@ function Main() {
   const [isResetConfirmationActive, setIsResetConfirmationActive] =
     useState(false);
   const [isCountingPayout, setIsCountingPayout] = useState(false);
+  const [isPlayCreditsVisible, setIsPlayCreditsVisible] = useState(false);
 
   const denominationValueCents = DENOMINATIONS[denomination].valueCents;
   const selectedGame = GAMES[selectedGameId];
   const debugParams = new URLSearchParams(window.location.search);
   const isHandTraceEnabled = debugParams.get("trace") === "hand";
   const debugMode = import.meta.env.DEV ? debugParams.get("debug") : null;
-  const isRoyalFlushDebug =
-    debugMode === "royal-flush";
-  const isThreeOfAKindDebug =
-    debugMode === "three-of-a-kind";
-  const isFourOfAKindDebug =
-    debugMode === "four-of-a-kind";
+  const isRoyalFlushDebug = debugMode === "royal-flush";
+  const isThreeOfAKindDebug = debugMode === "three-of-a-kind";
+  const isFourOfAKindDebug = debugMode === "four-of-a-kind";
   const isFourDeucesDebug = debugMode === "four-deuces";
   const isCustomHandDebug = debugMode === "custom-hand";
   const betCostCents = currentBet * denominationValueCents;
   const canAffordBet = balanceCents >= betCostCents;
   const maxBet = BETTING_OPTIONS[BETTING_OPTIONS.length - 1];
   const canAffordMaxBet = balanceCents >= maxBet * denominationValueCents;
+  const playCreditsText =
+    balanceCents < denominationValueCents
+      ? "INSERT CREDITS"
+      : `PLAY ${maxBet} CREDITS`;
 
   useEffect(
     () => () => {
@@ -250,6 +255,7 @@ function Main() {
       resetConfirmationTimeoutRef.current = null;
     }
     setIsResetConfirmationActive(false);
+    soundManager.play("creditIn");
     dispatch(setBalanceCents(STARTING_BALANCE_CENTS));
     dispatch(setDisplayBalanceCents(STARTING_BALANCE_CENTS));
   }
@@ -335,7 +341,10 @@ function Main() {
     });
   }
 
-  function handleDeal(bet: BetAmount = currentBet) {
+  function handleDeal(
+    bet: BetAmount = currentBet,
+    forceCountUpPaytable = false,
+  ) {
     const wagerCostCents = bet * denominationValueCents;
     if (
       gameState !== GAME_STATES.Game_Over ||
@@ -363,7 +372,10 @@ function Main() {
       }
     }
 
-    const shouldCountUpPaytable = lastDealtBetRef.current !== bet;
+    setIsPlayCreditsVisible(false);
+
+    const shouldCountUpPaytable =
+      forceCountUpPaytable || lastDealtBetRef.current !== bet;
     lastDealtBetRef.current = bet;
 
     soundManager.unlock();
@@ -384,14 +396,14 @@ function Main() {
       const dealtCardIds = customDebugHand
         ? customDebugHand
         : isRoyalFlushDebug
-        ? ROYAL_FLUSH_DEBUG_HAND
-        : isThreeOfAKindDebug
-          ? THREE_OF_A_KIND_DEBUG_HAND
-          : isFourOfAKindDebug
-            ? FOUR_OF_A_KIND_DEBUG_HAND
-            : isFourDeucesDebug
-              ? FOUR_DEUCES_DEBUG_HAND
-            : shuffle(CARDS).slice(0, INITIAL_HAND_STATE.length);
+          ? ROYAL_FLUSH_DEBUG_HAND
+          : isThreeOfAKindDebug
+            ? THREE_OF_A_KIND_DEBUG_HAND
+            : isFourOfAKindDebug
+              ? FOUR_OF_A_KIND_DEBUG_HAND
+              : isFourDeucesDebug
+                ? FOUR_DEUCES_DEBUG_HAND
+                : shuffle(CARDS).slice(0, INITIAL_HAND_STATE.length);
       const dealtCards = dealtCardIds.map((cardId) => ({
         cardId,
         isHeld:
@@ -542,6 +554,7 @@ function Main() {
   function handleGameSelect(gameId: GameId) {
     if (isRoundActive) return;
 
+    setIsPlayCreditsVisible(false);
     dispatch(setSelectedGameId(gameId));
     dispatch(setHandResult(null));
     setHandTrace(null);
@@ -562,6 +575,28 @@ function Main() {
     isDrawing ||
     isBetting ||
     isCountingPayout;
+
+  useEffect(() => {
+    if (gameState !== GAME_STATES.Game_Over || isRoundActive) {
+      return;
+    }
+
+    let timeoutId: number;
+    function showPlayCredits() {
+      setIsPlayCreditsVisible(true);
+      timeoutId = window.setTimeout(hidePlayCredits, PLAY_CREDITS_VISIBLE_MS);
+    }
+    function hidePlayCredits() {
+      setIsPlayCreditsVisible(false);
+      timeoutId = window.setTimeout(showPlayCredits, PLAY_CREDITS_HIDDEN_MS);
+    }
+
+    timeoutId = window.setTimeout(
+      showPlayCredits,
+      PLAY_CREDITS_INITIAL_DELAY_MS,
+    );
+    return () => window.clearTimeout(timeoutId);
+  }, [gameState, isRoundActive]);
 
   return (
     <div className="main-container">
@@ -598,6 +633,8 @@ function Main() {
         handState={[handState]}
         isDrawing={isDrawing}
         game={selectedGame}
+        showPlayCredits={isPlayCreditsVisible}
+        playCreditsText={playCreditsText}
         onCardClick={handleCardClick}
       />
       {isHandTraceEnabled && (
@@ -618,15 +655,18 @@ function Main() {
                 Evaluated assets:{" "}
                 {handTrace.cardIds
                   .map((cardId) =>
-                    GAMES[handTrace.gameId].getCardAsset(cardId).src
-                      .split("/")
+                    GAMES[handTrace.gameId]
+                      .getCardAsset(cardId)
+                      .src.split("/")
                       .pop(),
                   )
                   .join(", ")}
               </div>
             </>
           ) : (
-            <div>Hand trace enabled. Deal a hand to capture the evaluation.</div>
+            <div>
+              Hand trace enabled. Deal a hand to capture the evaluation.
+            </div>
           )}
           <div>
             Visible IDs:{" "}

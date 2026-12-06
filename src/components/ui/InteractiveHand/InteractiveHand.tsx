@@ -15,6 +15,8 @@ interface InteractiveHandProps {
   handState: INITIAL_HAND_STATE_TYPE[];
   isDrawing: boolean;
   game: GameDefinition;
+  showPlayCredits: boolean;
+  playCreditsText: string;
   onCardClick: (positionIndex: number) => void;
 }
 
@@ -23,6 +25,8 @@ function InteractiveHand({
   handState,
   isDrawing,
   game,
+  showPlayCredits,
+  playCreditsText,
   onCardClick,
 }: InteractiveHandProps) {
   const holdGestureRef = useRef(new HoldSelectionGesture());
@@ -102,7 +106,7 @@ function InteractiveHand({
           </div>
         );
       })}
-      <PlayCredits />
+      {showPlayCredits && <PlayCredits text={playCreditsText} />}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 const SOUND_URLS = {
   bet: "/assets/sounds/BetType1.ogg",
   click: "/assets/sounds/click.ogg",
+  creditIn: "/assets/sounds/CreditIn.ogg",
   winCounter: "/assets/sounds/winCounter.ogg",
   win: "/assets/sounds/win.ogg",
 } as const;
