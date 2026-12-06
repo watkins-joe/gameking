@@ -6,4 +6,10 @@
     position: absolute;
     place-self: center;
   }
+
+  &--text {
+    filter: drop-shadow(
+      0px 2.35px #000
+    ) !important; // TODO: Fix this CSS specificity issue. Works for now to overwrite the .credit-meter default filter.
+  }
 }

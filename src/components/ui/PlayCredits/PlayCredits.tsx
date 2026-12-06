@@ -8,11 +8,13 @@ import "./PlayCredits.scss";
 
 function PlayCredits() {
   return (
-    <div
-      className="play-credits--container credit-meter"
-      data-text={`PLAY ${BETTING_OPTIONS[BETTING_OPTIONS.length - 1]} CREDITS`}
-    >
-      PLAY {BETTING_OPTIONS[BETTING_OPTIONS.length - 1]} CREDITS
+    <div className="play-credits--container">
+      <span
+        className="play-credits--text credit-meter"
+        data-text={`PLAY ${BETTING_OPTIONS[BETTING_OPTIONS.length - 1]} CREDITS`}
+      >
+        PLAY {BETTING_OPTIONS[BETTING_OPTIONS.length - 1]} CREDITS
+      </span>
     </div>
   );
 }
