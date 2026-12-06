@@ -6,10 +6,8 @@ import {
   GAME_STATES,
   type BetAmount,
   type Denomination,
-  type GameState,
 } from "../../../config/gameConfig";
 import {
-  DEFAULT_GAME_ID,
   GAMES,
   type GameDefinition,
   type GameId,
@@ -20,9 +18,6 @@ import {
   type INITIAL_HAND_STATE_TYPE,
 } from "../../../config/hands";
 import {
-  loadBalanceCents,
-  loadDenomination,
-  loadSelectedGame,
   saveBalanceCents,
   saveDenomination,
   saveSelectedGame,
@@ -41,6 +36,23 @@ import {
   loadSoundVolume,
   saveSoundVolume,
 } from "../../../utils/volumeStorage";
+import {
+  STARTING_BALANCE_CENTS,
+  adjustBalanceCents,
+  revealCard,
+  setBalanceCents,
+  setCurrentBet,
+  setDenomination,
+  setDisplayBalanceCents,
+  setGameState,
+  setHandResult,
+  setHandState,
+  setSelectedGameId,
+  setWinCredits,
+  toggleCardHold,
+  type HandResult,
+} from "../../../store/gameplaySlice";
+import { useAppDispatch, useAppSelector } from "../../../store/hooks";
 import Controls from "../Controls/Controls";
 import { CreditMeter } from "../CreditsCounter/CreditsCounter";
 import DenomModal from "../DenomModal/DenomModal";
@@ -51,17 +63,9 @@ import Paytable from "../Paytable/Paytable";
 import VolumeModal from "../VolumeModal/VolumeModal";
 import WinMeter from "../WinMeter/WinMeter";
 import "./Main.scss";
-const DEFAULT_DENOMINATION: Denomination = "25c";
-const STARTING_BALANCE_CENTS = 100_000;
 const DEAL_CARD_DELAY_MS = 120;
 const BET_COLUMN_DELAY_MS = 180;
 const RESET_CONFIRMATION_TIMEOUT_MS = 5000;
-
-interface HandResult {
-  rank: HandRank;
-  title: string;
-  payoutCredits: number;
-}
 
 interface HandTrace {
   phase: "deal" | "draw";
@@ -87,33 +91,6 @@ function getPayoutCountUpProgress(elapsedMs: number, totalCredits: number) {
   return Math.min(1, (elapsedMs * rate) / 1000 / totalCredits);
 }
 
-function getInitialBalanceCents(): number {
-  try {
-    return loadBalanceCents(window.localStorage, STARTING_BALANCE_CENTS);
-  } catch (error) {
-    console.error("Unable to load the saved bank balance.", error);
-    return STARTING_BALANCE_CENTS;
-  }
-}
-
-function getInitialDenomination(): Denomination {
-  try {
-    return loadDenomination(window.localStorage, DEFAULT_DENOMINATION);
-  } catch (error) {
-    console.error("Unable to load the saved denomination.", error);
-    return DEFAULT_DENOMINATION;
-  }
-}
-
-function getInitialGame(): GameId {
-  try {
-    return loadSelectedGame(window.localStorage, DEFAULT_GAME_ID);
-  } catch (error) {
-    console.error("Unable to load the saved game.", error);
-    return DEFAULT_GAME_ID;
-  }
-}
-
 function getInitialSoundVolume(): number {
   try {
     return loadSoundVolume(window.localStorage);
@@ -124,23 +101,20 @@ function getInitialSoundVolume(): number {
 }
 
 function Main() {
+  const dispatch = useAppDispatch();
+  const {
+    balanceCents,
+    currentBet,
+    denomination,
+    displayBalanceCents,
+    gameState,
+    handResult,
+    handState,
+    selectedGameId,
+    winCredits,
+  } = useAppSelector((state) => state.gameplay);
   const [isCreditsMode, setIsCreditsMode] = useState(false);
   const [soundVolume, setSoundVolume] = useState(getInitialSoundVolume);
-  const [selectedGameId, setSelectedGameId] = useState<GameId>(getInitialGame);
-  const [denomination, setDenomination] = useState<Denomination>(
-    getInitialDenomination,
-  );
-  const [currentBet, setCurrentBet] = useState<BetAmount>(
-    BETTING_OPTIONS[DEFAULT_BETTING_INDEX],
-  );
-  const [balanceCents, setBalanceCents] = useState(getInitialBalanceCents);
-  const [displayBalanceCents, setDisplayBalanceCents] = useState(balanceCents);
-  const [winCredits, setWinCredits] = useState(0);
-  const [gameState, setGameState] = useState<GameState>(GAME_STATES.Game_Over);
-  const [handState, setHandState] = useState<INITIAL_HAND_STATE_TYPE>(() =>
-    INITIAL_HAND_STATE.map((card) => ({ ...card })),
-  );
-  const [handResult, setHandResult] = useState<HandResult | null>(null);
   const [handTrace, setHandTrace] = useState<HandTrace | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [isBetting, setIsBetting] = useState(false);
@@ -251,7 +225,7 @@ function Main() {
     ) {
       return;
     }
-    setCurrentBet(amount);
+    dispatch(setCurrentBet(amount));
     setActiveBetColumn(amount);
   }
 
@@ -276,8 +250,8 @@ function Main() {
       resetConfirmationTimeoutRef.current = null;
     }
     setIsResetConfirmationActive(false);
-    setBalanceCents(STARTING_BALANCE_CENTS);
-    setDisplayBalanceCents(STARTING_BALANCE_CENTS);
+    dispatch(setBalanceCents(STARTING_BALANCE_CENTS));
+    dispatch(setDisplayBalanceCents(STARTING_BALANCE_CENTS));
   }
 
   function showCards(
@@ -291,7 +265,7 @@ function Main() {
       card.isHeld ? [] : [index],
     );
 
-    setHandState(hiddenCards);
+    dispatch(setHandState(hiddenCards));
     setIsDrawing(true);
 
     let revealIndex = 0;
@@ -305,10 +279,8 @@ function Main() {
       }
 
       soundManager.play("click");
-      setHandState((current) =>
-        current.map((card, index) =>
-          index === cardIndex ? { ...cards[cardIndex] } : card,
-        ),
+      dispatch(
+        revealCard({ position: cardIndex, card: { ...cards[cardIndex] } }),
       );
       revealIndex += 1;
       dealTimeoutRef.current = window.setTimeout(
@@ -396,14 +368,14 @@ function Main() {
 
     soundManager.unlock();
 
-    setCurrentBet(bet);
-    setBalanceCents((balance) => balance - wagerCostCents);
-    setDisplayBalanceCents((balance) => balance - wagerCostCents);
-    setWinCredits(0);
-    setHandResult(null);
+    dispatch(setCurrentBet(bet));
+    dispatch(adjustBalanceCents(-wagerCostCents));
+    dispatch(setDisplayBalanceCents(displayBalanceCents - wagerCostCents));
+    dispatch(setWinCredits(0));
+    dispatch(setHandResult(null));
     setHandTrace(null);
-    setGameState(GAME_STATES.Game_Over);
-    setHandState(INITIAL_HAND_STATE.map((card) => ({ ...card })));
+    dispatch(setGameState(GAME_STATES.Game_Over));
+    dispatch(setHandState(INITIAL_HAND_STATE.map((card) => ({ ...card }))));
 
     setIsBetting(true);
 
@@ -436,8 +408,8 @@ function Main() {
         if (result && result.payoutCredits > 0) {
           soundManager.play("win");
         }
-        setHandResult(result);
-        setGameState(GAME_STATES.Awaiting_Holds);
+        dispatch(setHandResult(result));
+        dispatch(setGameState(GAME_STATES.Awaiting_Holds));
       });
     };
 
@@ -492,19 +464,19 @@ function Main() {
         : { cardId: replacementCards.pop() ?? null, isHeld: false },
     );
 
-    setHandResult(null);
-    setWinCredits(0);
+    dispatch(setHandResult(null));
+    dispatch(setWinCredits(0));
     showCards(finalHand, (drawnCards) => {
       const result = getHandResult(drawnCards);
       recordHandTrace("draw", drawnCards, selectedGame, result);
       const payoutCents = (result?.payoutCredits ?? 0) * denominationValueCents;
 
-      setHandResult(result);
-      setBalanceCents((balance) => balance + payoutCents);
-      setGameState(GAME_STATES.Game_Over);
+      dispatch(setHandResult(result));
+      dispatch(adjustBalanceCents(payoutCents));
+      dispatch(setGameState(GAME_STATES.Game_Over));
 
       if (!result || payoutCents === 0) {
-        setWinCredits(0);
+        dispatch(setWinCredits(0));
         setIsCountingPayout(false);
         return;
       }
@@ -520,18 +492,20 @@ function Main() {
           result.payoutCredits,
         );
 
-        setDisplayBalanceCents(
-          Math.round(startingBalanceCents + payoutCents * progress),
+        dispatch(
+          setDisplayBalanceCents(
+            Math.round(startingBalanceCents + payoutCents * progress),
+          ),
         );
-        setWinCredits(Math.round(result.payoutCredits * progress));
+        dispatch(setWinCredits(Math.round(result.payoutCredits * progress)));
 
         if (progress < 1) {
           payoutAnimationFrameRef.current = requestAnimationFrame(countUp);
         } else {
           payoutAnimationFrameRef.current = null;
           soundManager.stopLoop();
-          setDisplayBalanceCents(startingBalanceCents + payoutCents);
-          setWinCredits(result.payoutCredits);
+          dispatch(setDisplayBalanceCents(startingBalanceCents + payoutCents));
+          dispatch(setWinCredits(result.payoutCredits));
           setIsCountingPayout(false);
         }
       };
@@ -543,11 +517,7 @@ function Main() {
   function handleCardClick(positionIndex: number) {
     if (gameState !== GAME_STATES.Awaiting_Holds || isDrawing) return;
     soundManager.play("click");
-    setHandState((cards) =>
-      cards.map((card, index) =>
-        index === positionIndex ? { ...card, isHeld: !card.isHeld } : card,
-      ),
-    );
+    dispatch(toggleCardHold(positionIndex));
   }
 
   function handleDenomClick() {
@@ -572,19 +542,19 @@ function Main() {
   function handleGameSelect(gameId: GameId) {
     if (isRoundActive) return;
 
-    setSelectedGameId(gameId);
-    setHandResult(null);
+    dispatch(setSelectedGameId(gameId));
+    dispatch(setHandResult(null));
     setHandTrace(null);
-    setWinCredits(0);
-    setGameState(GAME_STATES.Game_Over);
-    setHandState(INITIAL_HAND_STATE.map((card) => ({ ...card })));
+    dispatch(setWinCredits(0));
+    dispatch(setGameState(GAME_STATES.Game_Over));
+    dispatch(setHandState(INITIAL_HAND_STATE.map((card) => ({ ...card }))));
     setActiveBetColumn(currentBet);
     setActiveModal(null);
   }
 
   function handleDenominationChange(nextDenomination: Denomination) {
     if (isRoundActive) return;
-    setDenomination(nextDenomination);
+    dispatch(setDenomination(nextDenomination));
   }
 
   const isRoundActive =
