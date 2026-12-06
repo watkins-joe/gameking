@@ -7,6 +7,7 @@ import { GAME_STATES, type GameState } from "../../../config/gameConfig";
 import type { GameDefinition } from "../../../config/games";
 import type { INITIAL_HAND_STATE_TYPE } from "../../../config/hands";
 import HoldSelectionGesture from "../../../utils/HoldSelectionGesture";
+import PlayCredits from "../PlayCredits/PlayCredits";
 import "./InteractiveHand.scss";
 
 interface InteractiveHandProps {
@@ -101,6 +102,7 @@ function InteractiveHand({
           </div>
         );
       })}
+      <PlayCredits />
     </div>
   );
 }
