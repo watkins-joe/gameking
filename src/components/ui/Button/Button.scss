@@ -24,3 +24,46 @@
   color: #3c3c3c;
   cursor: default;
 }
+
+.casino-button--flashing {
+  animation: casino-button-flash 1.6s linear infinite;
+}
+
+.casino-button__label--flashing {
+  animation: casino-button-label-flash 1.6s linear infinite;
+}
+
+@keyframes casino-button-flash {
+  0%,
+  31.25%,
+  100% {
+    background-color: #858585;
+    background-image: none;
+    box-shadow:
+      inset 5px 5px 0 #b8b8b8,
+      inset -5px -5px 0 #575757;
+    color: #3c3c3c;
+  }
+
+  34.375%,
+  96.875% {
+    background-color: #ffde02;
+    box-shadow:
+      inset 5px 5px 0 #ffef86,
+      inset -5px -5px 0 #a69200;
+    color: #151515;
+  }
+}
+
+@keyframes casino-button-label-flash {
+  0%,
+  31.25%,
+  100% {
+    opacity: 0;
+  }
+
+  34.375%,
+  96.875% {
+    opacity: 1;
+  }
+}

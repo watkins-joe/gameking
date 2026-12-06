@@ -49,6 +49,7 @@ function Controls({
 }: ControlsProps) {
   const currentBetIndex = BETTING_OPTIONS.indexOf(currentBet);
   const canChangeBet = !isRoundActive;
+  const isWaitingForDeal = !isRoundActive && !canDraw && canDeal;
 
   return (
     <>
@@ -105,6 +106,7 @@ function Controls({
               (canDraw ? false : !canDeal || isRoundActive)
             }
             text={canDraw ? "DRAW" : "DEAL"}
+            isFlashing={!canDraw && isWaitingForDeal}
             onButtonClick={() => {
               if (canDraw) {
                 onDraw();

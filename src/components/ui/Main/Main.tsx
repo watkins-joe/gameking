@@ -381,7 +381,15 @@ function Main() {
     soundManager.unlock();
 
     dispatch(setCurrentBet(bet));
+
+    const remainingBalanceCents = balanceCents - wagerCostCents;
+
     dispatch(adjustBalanceCents(-wagerCostCents));
+
+    if (remainingBalanceCents === 0) {
+      setIsCreditsMode(false);
+    }
+
     dispatch(setDisplayBalanceCents(displayBalanceCents - wagerCostCents));
     dispatch(setWinCredits(0));
     dispatch(setHandResult(null));
