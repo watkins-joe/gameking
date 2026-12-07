@@ -1,2 +1,9 @@
-.button {
+button {
+  border: 5px solid #d0bf2d;
+  border-bottom: 0;
+  display: flex;
+
+  img {
+    height: 1.5rem;
+  }
 }

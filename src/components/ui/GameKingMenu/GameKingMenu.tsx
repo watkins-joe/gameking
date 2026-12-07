@@ -8,7 +8,9 @@ interface GameKingMenuProps {
 function GameKingMenu({ tabs }: GameKingMenuProps) {
   return (
     <div className="gamekingmenu--backdrop">
-      <div className="gamekingmenu--container">{tabs}</div>
+      <div className="gamekingmenu--categories">{tabs}</div>
+
+      <div className="gamekingmenu--container"></div>
     </div>
   );
 }
