@@ -85,6 +85,7 @@
       display: flex;
       flex-direction: column;
       font-family: "Libre Franklin Black";
+      font-size: 0.75rem;
       align-self: flex-end;
 
       &--wrapper {
@@ -96,13 +97,14 @@
 
         .title {
           position: absolute;
-          top: -0.125rem;
+          top: -0.25rem;
           text-shadow: 1px 1px 0 black;
           left: 50%;
           transform: translate(-50%, -50%);
         }
 
         .amount {
+          transform: scaleY(1.7);
         }
       }
     }
@@ -119,9 +121,11 @@
     background: #ff0000;
     background: linear-gradient(
       0deg,
-      rgba(255, 0, 0, 1) 25%,
+      rgba(255, 0, 0, 1) 14%,
+      rgba(255, 112, 0, 1) 29%,
       rgba(255, 217, 0, 1) 50%,
-      rgba(255, 0, 0, 1) 75%
+      rgba(255, 117, 0, 1) 69%,
+      rgba(255, 0, 0, 1) 84%
     );
     text-wrap: pretty;
   }

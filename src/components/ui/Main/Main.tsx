@@ -557,6 +557,11 @@ function Main() {
     setActiveModal("gamekingmenu");
   }
 
+  function handleGameKingMenuClose() {
+    setIsGameKingDenomModalOpen(false);
+    setActiveModal(null);
+  }
+
   function handleDenomModalClose() {
     if (activeModal === "gamekingmenu") {
       setIsGameKingDenomModalOpen(false);
@@ -638,12 +643,15 @@ function Main() {
         <GameMenu
           selectedGameId={selectedGameId}
           onClose={() => setActiveModal(null)}
+          onGameSelect={handleGameSelect}
         />
       )}
       {activeModal === "gamekingmenu" && (
         <GameKingMenu
+          displayBalanceCents={displayBalanceCents}
           selectedDenomination={denomination}
           selectedGameId={selectedGameId}
+          onClose={handleGameKingMenuClose}
           onDenomClick={handleDenomClick}
           onGameSelect={handleGameSelect}
         />

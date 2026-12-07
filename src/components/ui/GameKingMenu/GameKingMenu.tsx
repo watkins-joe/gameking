@@ -5,22 +5,31 @@ import GameKingMenuTab from "../GameKingMenuTab/GameKingMenuTab";
 import "./GameKingMenu.scss";
 
 type GameKingMenuCategory = "poker" | "blackjack";
+const USD_FORMATTER = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+});
 
 interface GameKingMenuProps {
+  displayBalanceCents: number;
   selectedDenomination: Denomination;
   selectedGameId: GameId;
+  onClose: () => void;
   onDenomClick: () => void;
   onGameSelect: (gameId: GameId) => void;
 }
 
 function GameKingMenu({
+  displayBalanceCents,
   selectedDenomination,
   selectedGameId,
+  onClose,
   onDenomClick,
   onGameSelect,
 }: GameKingMenuProps) {
   const [activeCategory, setActiveCategory] =
     useState<GameKingMenuCategory>("poker");
+  const displayedBalance = USD_FORMATTER.format(displayBalanceCents / 100);
 
   function handleCategoryClick(category: GameKingMenuCategory) {
     setActiveCategory(category);
@@ -69,7 +78,11 @@ function GameKingMenu({
           </div>
           <div className="gamekingmenu--lower-controls">
             <div className="gamekingmenu--lower-controls--buttons">
-              <button className="gamekingmenu--menu-button">
+              <button
+                className="gamekingmenu--menu-button"
+                onClick={onClose}
+                type="button"
+              >
                 RETURN TO GAME
               </button>
               <button className="gamekingmenu--menu-button">VOLUME</button>
@@ -91,7 +104,7 @@ function GameKingMenu({
             <div className="gamekingmenu--lower-controls--credit">
               <div className="gamekingmenu--lower-controls--credit--wrapper">
                 <div className="title">CREDIT</div>
-                <div className="amount">$1245.62</div>
+                <div className="amount">{displayedBalance}</div>
               </div>
             </div>
           </div>

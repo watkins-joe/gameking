@@ -69,12 +69,7 @@ function Controls({
           />
           <Button
             disabled={isRoundActive}
-            text="MENU"
-            onButtonClick={onMenuClick}
-          />
-          <Button
-            disabled={isRoundActive}
-            text="GK MENU"
+            text=" MENU"
             onButtonClick={onMenuClick}
           />
         </div>
