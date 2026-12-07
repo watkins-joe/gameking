@@ -56,6 +56,7 @@ import {
 import Controls from "../Controls/Controls";
 import { CreditMeter } from "../CreditsCounter/CreditsCounter";
 import DenomModal from "../DenomModal/DenomModal";
+import GameKingMenu from "../GameKingMenu/GameKingMenu";
 import GameMenu from "../GameMenu/GameMenu";
 import HandTitle from "../HandTitle/HandTitle";
 import InteractiveHand from "../InteractiveHand/InteractiveHand";
@@ -122,7 +123,7 @@ function Main() {
   const [isDrawing, setIsDrawing] = useState(false);
   const [isBetting, setIsBetting] = useState(false);
   const [activeModal, setActiveModal] = useState<
-    "denomination" | "game-selection" | "volume" | null
+    "denomination" | "game-selection" | "gamekingmenu" | "volume" | null
   >(null);
   const [activeBetColumn, setActiveBetColumn] = useState<BetAmount | null>(
     BETTING_OPTIONS[DEFAULT_BETTING_INDEX],
@@ -545,7 +546,7 @@ function Main() {
   }
 
   function handleGameMenuClick() {
-    setActiveModal("game-selection");
+    setActiveModal("gamekingmenu");
   }
 
   function handleVolumeClick() {
@@ -630,6 +631,7 @@ function Main() {
           onGameSelect={handleGameSelect}
         />
       )}
+      {activeModal === "gamekingmenu" && <GameKingMenu />}
       <Paytable
         game={selectedGame}
         activeBet={activeBetColumn}

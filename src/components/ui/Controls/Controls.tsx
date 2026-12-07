@@ -72,6 +72,11 @@ function Controls({
             text="MENU"
             onButtonClick={onMenuClick}
           />
+          <Button
+            disabled={isRoundActive}
+            text="GK MENU"
+            onButtonClick={onMenuClick}
+          />
         </div>
         <div className="controls--column">
           <div className="bet">BET {currentBet}</div>
