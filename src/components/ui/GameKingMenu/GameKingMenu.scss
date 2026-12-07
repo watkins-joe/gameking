@@ -36,7 +36,7 @@
     width: min(100%, 40rem);
     min-height: 17rem;
     overflow-y: auto;
-    padding: 1rem;
+    padding: 0.5rem;
     border-radius: 0.75rem;
     background-color: #2d2d97;
     color: white;
@@ -44,6 +44,7 @@
     font-size: 0.5rem;
     font-weight: 600;
     text-align: center;
+    justify-content: space-between;
   }
 
   &--games-list {
@@ -63,6 +64,50 @@
     }
   }
 
+  &--lower-controls {
+    display: flex;
+    flex-direction: row;
+    gap: 1rem;
+
+    &--buttons {
+      display: flex;
+      gap: 0.5rem;
+      align-self: flex-end;
+    }
+
+    &--denom {
+      img {
+        height: 3rem;
+      }
+    }
+
+    &--credit {
+      display: flex;
+      flex-direction: column;
+      font-family: "Libre Franklin Black";
+      align-self: flex-end;
+
+      &--wrapper {
+        background-color: black;
+        padding: 0.25rem 0.5rem;
+        border: 1.5px solid #5898e7;
+        border-radius: 0.25rem;
+        position: relative;
+
+        .title {
+          position: absolute;
+          top: -0.125rem;
+          text-shadow: 1px 1px 0 black;
+          left: 50%;
+          transform: translate(-50%, -50%);
+        }
+
+        .amount {
+        }
+      }
+    }
+  }
+
   &--menu-button {
     border: 3px silver solid;
     border-radius: 0.5rem;
@@ -78,5 +123,6 @@
       rgba(255, 217, 0, 1) 50%,
       rgba(255, 0, 0, 1) 75%
     );
+    text-wrap: pretty;
   }
 }

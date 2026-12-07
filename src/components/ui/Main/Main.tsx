@@ -125,6 +125,8 @@ function Main() {
   const [activeModal, setActiveModal] = useState<
     "denomination" | "game-selection" | "gamekingmenu" | "volume" | null
   >(null);
+  const [isGameKingDenomModalOpen, setIsGameKingDenomModalOpen] =
+    useState(false);
   const [activeBetColumn, setActiveBetColumn] = useState<BetAmount | null>(
     BETTING_OPTIONS[DEFAULT_BETTING_INDEX],
   );
@@ -542,11 +544,25 @@ function Main() {
   }
 
   function handleDenomClick() {
+    if (activeModal === "gamekingmenu") {
+      setIsGameKingDenomModalOpen(true);
+      return;
+    }
+
     setActiveModal("denomination");
   }
 
   function handleGameMenuClick() {
+    setIsGameKingDenomModalOpen(false);
     setActiveModal("gamekingmenu");
+  }
+
+  function handleDenomModalClose() {
+    if (activeModal === "gamekingmenu") {
+      setIsGameKingDenomModalOpen(false);
+    } else {
+      setActiveModal(null);
+    }
   }
 
   function handleVolumeClick() {
@@ -563,6 +579,7 @@ function Main() {
   function handleGameSelect(gameId: GameId) {
     if (isRoundActive) return;
 
+    setIsGameKingDenomModalOpen(false);
     setIsPlayCreditsVisible(false);
     dispatch(setSelectedGameId(gameId));
     dispatch(setHandResult(null));
@@ -617,13 +634,6 @@ function Main() {
           onVolumeChange={handleSoundVolumeChange}
         />
       )}
-      {activeModal === "denomination" && (
-        <DenomModal
-          selectedDenomination={denomination}
-          onClose={() => setActiveModal(null)}
-          onDenominationChange={handleDenominationChange}
-        />
-      )}
       {activeModal === "game-selection" && (
         <GameMenu
           selectedGameId={selectedGameId}
@@ -632,8 +642,18 @@ function Main() {
       )}
       {activeModal === "gamekingmenu" && (
         <GameKingMenu
+          selectedDenomination={denomination}
           selectedGameId={selectedGameId}
+          onDenomClick={handleDenomClick}
           onGameSelect={handleGameSelect}
+        />
+      )}
+      {(activeModal === "denomination" ||
+        (activeModal === "gamekingmenu" && isGameKingDenomModalOpen)) && (
+        <DenomModal
+          selectedDenomination={denomination}
+          onClose={handleDenomModalClose}
+          onDenominationChange={handleDenominationChange}
         />
       )}
       <Paytable

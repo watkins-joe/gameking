@@ -17,6 +17,14 @@
 }
 
 @font-face {
+  font-family: "Libre Franklin Black";
+  src: url("/fonts/LibreFranklin-VariableFont_wght.ttf") format("truetype");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
   font-family: "Eurostile Black";
   src: url("/fonts/EurostileBlackRegular.ttf") format("truetype");
   font-weight: 400;

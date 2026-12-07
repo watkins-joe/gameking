@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { DENOMINATIONS, type Denomination } from "../../../config/gameConfig";
 import { GAMES, type GameId } from "../../../config/games";
 import GameKingMenuTab from "../GameKingMenuTab/GameKingMenuTab";
 import "./GameKingMenu.scss";
@@ -6,11 +7,18 @@ import "./GameKingMenu.scss";
 type GameKingMenuCategory = "poker" | "blackjack";
 
 interface GameKingMenuProps {
+  selectedDenomination: Denomination;
   selectedGameId: GameId;
+  onDenomClick: () => void;
   onGameSelect: (gameId: GameId) => void;
 }
 
-function GameKingMenu({ selectedGameId, onGameSelect }: GameKingMenuProps) {
+function GameKingMenu({
+  selectedDenomination,
+  selectedGameId,
+  onDenomClick,
+  onGameSelect,
+}: GameKingMenuProps) {
   const [activeCategory, setActiveCategory] =
     useState<GameKingMenuCategory>("poker");
 
@@ -59,8 +67,34 @@ function GameKingMenu({ selectedGameId, onGameSelect }: GameKingMenuProps) {
             )}
             {activeCategory === "blackjack" && <div>Blackjack!</div>}
           </div>
-          <p>TO START PLAY, SELECT A DENOM VALUE AND A GAME</p>
-          <button className="gamekingmenu--menu-button">RETURN TO GAME</button>
+          <div className="gamekingmenu--lower-controls">
+            <div className="gamekingmenu--lower-controls--buttons">
+              <button className="gamekingmenu--menu-button">
+                RETURN TO GAME
+              </button>
+              <button className="gamekingmenu--menu-button">VOLUME</button>
+            </div>
+            <div className="gamekingmenu--lower-controls--denom">
+              <p>TO START PLAY, SELECT A DENOM VALUE AND A GAME</p>
+
+              <button
+                aria-label="Change denomination"
+                onClick={onDenomClick}
+                type="button"
+              >
+                <img
+                  alt={`${selectedDenomination} denomination`}
+                  src={`/assets/ui/denoms/${DENOMINATIONS[selectedDenomination].image}`}
+                />
+              </button>
+            </div>
+            <div className="gamekingmenu--lower-controls--credit">
+              <div className="gamekingmenu--lower-controls--credit--wrapper">
+                <div className="title">CREDIT</div>
+                <div className="amount">$1245.62</div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
