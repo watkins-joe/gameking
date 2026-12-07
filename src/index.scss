@@ -64,6 +64,17 @@ html {
   background-color: #0400c1;
 }
 
+button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
 .credit-meter {
   font-size: 2rem;
   font-family: "IGTPokerCredit Regular", sans-serif;

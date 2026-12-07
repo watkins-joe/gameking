@@ -1,15 +1,14 @@
-import type { GameKingMenuTab } from "../GameKingMenuTab/GameKingMenuTab";
+import type { ReactNode } from "react";
 import "./GameKingMenu.scss";
 
-interface GameKingMenu {
-  tabs: GameKingMenuTab[];
-  defaultTabId: string;
+interface GameKingMenuProps {
+  tabs: ReactNode;
 }
 
-function GameKingMenu() {
+function GameKingMenu({ tabs }: GameKingMenuProps) {
   return (
     <div className="gamekingmenu--backdrop">
-      <div className="gamekingmenu--container">Menu!</div>
+      <div className="gamekingmenu--container">{tabs}</div>
     </div>
   );
 }

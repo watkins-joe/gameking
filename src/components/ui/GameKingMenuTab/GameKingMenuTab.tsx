@@ -1,15 +1,15 @@
-import "./GameKingMenu.scss";
+import "./GameKingMenuTab.scss";
 
-export interface GameKingMenuTab {
+export interface GameKingMenuTabProps {
   id: string;
-  image: string;
+  imageURL: string;
 }
 
-function GameKingMenuTab() {
+function GameKingMenuTab({ id, imageURL }: GameKingMenuTabProps) {
   return (
-    <div>
-      <div>Menu</div>
-    </div>
+    <button id={id}>
+      <img src={imageURL} />
+    </button>
   );
 }
 
