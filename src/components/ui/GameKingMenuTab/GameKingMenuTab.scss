@@ -2,8 +2,14 @@ button {
   border: 5px solid #d0bf2d;
   border-bottom: 0;
   display: flex;
+  height: calc(1.5rem + 5px);
 
-  img {
-    height: 1.5rem;
+  &.active {
+    z-index: 6;
+
+    img {
+      background-color: #2d2d97;
+      height: 1.85rem;
+    }
   }
 }

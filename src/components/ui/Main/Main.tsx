@@ -57,7 +57,6 @@ import Controls from "../Controls/Controls";
 import { CreditMeter } from "../CreditsCounter/CreditsCounter";
 import DenomModal from "../DenomModal/DenomModal";
 import GameKingMenu from "../GameKingMenu/GameKingMenu";
-import GameKingMenuTab from "../GameKingMenuTab/GameKingMenuTab";
 import GameMenu from "../GameMenu/GameMenu";
 import HandTitle from "../HandTitle/HandTitle";
 import InteractiveHand from "../InteractiveHand/InteractiveHand";
@@ -632,22 +631,7 @@ function Main() {
           onGameSelect={handleGameSelect}
         />
       )}
-      {activeModal === "gamekingmenu" && (
-        <GameKingMenu
-          tabs={
-            <>
-              <GameKingMenuTab
-                id="poker"
-                imageURL="/assets/ui/categories/poker.png"
-              />
-              <GameKingMenuTab
-                id="blackjack"
-                imageURL="/assets/ui/categories/blackjack.png"
-              />
-            </>
-          }
-        />
-      )}
+      {activeModal === "gamekingmenu" && <GameKingMenu />}
       <Paytable
         game={selectedGame}
         activeBet={activeBetColumn}

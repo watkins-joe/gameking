@@ -3,11 +3,18 @@ import "./GameKingMenuTab.scss";
 export interface GameKingMenuTabProps {
   id: string;
   imageURL: string;
+  isActive: boolean;
+  onClick: () => void;
 }
 
-function GameKingMenuTab({ id, imageURL }: GameKingMenuTabProps) {
+function GameKingMenuTab({
+  id,
+  imageURL,
+  isActive,
+  onClick,
+}: GameKingMenuTabProps) {
   return (
-    <button id={id}>
+    <button className={`${isActive ? "active" : ""}`} id={id} onClick={onClick}>
       <img src={imageURL} />
     </button>
   );
