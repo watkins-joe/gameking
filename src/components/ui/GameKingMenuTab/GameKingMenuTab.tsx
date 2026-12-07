@@ -14,7 +14,11 @@ function GameKingMenuTab({
   onClick,
 }: GameKingMenuTabProps) {
   return (
-    <button className={`${isActive ? "active" : ""}`} id={id} onClick={onClick}>
+    <button
+      className={`game-category ${isActive ? "active" : ""}`}
+      id={id}
+      onClick={onClick}
+    >
       <img src={imageURL} />
     </button>
   );

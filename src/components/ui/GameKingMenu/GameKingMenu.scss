@@ -44,7 +44,31 @@
 
     .game-option {
       border: 0;
-      min-height: 4rem;
+
+      img {
+        height: 4rem;
+      }
+
+      &.is-selected {
+        border-color: #ffde02;
+      }
     }
+  }
+
+  &--menu-button {
+    border: 3px silver solid;
+    border-radius: 0.5rem;
+    font-size: 0.5rem;
+    width: 3rem;
+    color: yellow;
+    font-weight: 600;
+    padding: 0.1rem 0.25rem;
+    background: #ff0000;
+    background: linear-gradient(
+      0deg,
+      rgba(255, 0, 0, 1) 25%,
+      rgba(255, 217, 0, 1) 50%,
+      rgba(255, 0, 0, 1) 75%
+    );
   }
 }

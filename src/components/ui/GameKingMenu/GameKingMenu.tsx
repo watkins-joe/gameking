@@ -1,12 +1,16 @@
 import { useState } from "react";
-import { GAMES } from "../../../config/games";
-import Button from "../Button/Button";
+import { GAMES, type GameId } from "../../../config/games";
 import GameKingMenuTab from "../GameKingMenuTab/GameKingMenuTab";
 import "./GameKingMenu.scss";
 
 type GameKingMenuCategory = "poker" | "blackjack";
 
-function GameKingMenu() {
+interface GameKingMenuProps {
+  selectedGameId: GameId;
+  onGameSelect: (gameId: GameId) => void;
+}
+
+function GameKingMenu({ selectedGameId, onGameSelect }: GameKingMenuProps) {
   const [activeCategory, setActiveCategory] =
     useState<GameKingMenuCategory>("poker");
 
@@ -37,7 +41,9 @@ function GameKingMenu() {
               {Object.values(GAMES).map((game) => (
                 <button
                   aria-label={`Select ${game.name}`}
-                  className="game-option"
+                  className={`game-option $${
+                    selectedGameId === game.id ? " is-selected" : ""
+                  }`}
                   key={game.id}
                   onClick={() => onGameSelect(game.id)}
                   type="button"
@@ -50,7 +56,7 @@ function GameKingMenu() {
           {activeCategory === "blackjack" && <div>Blackjack!</div>}
         </div>
         <p>TO START PLAY, SELECT A DENOM VALUE AND A GAME</p>
-        <Button text="RETURN TO GAME" />
+        <button className="gamekingmenu--menu-button">RETURN TO GAME</button>
       </div>
     </div>
   );

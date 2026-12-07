@@ -630,7 +630,12 @@ function Main() {
           onClose={() => setActiveModal(null)}
         />
       )}
-      {activeModal === "gamekingmenu" && <GameKingMenu />}
+      {activeModal === "gamekingmenu" && (
+        <GameKingMenu
+          selectedGameId={selectedGameId}
+          onGameSelect={handleGameSelect}
+        />
+      )}
       <Paytable
         game={selectedGame}
         activeBet={activeBetColumn}
