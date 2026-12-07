@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { GAMES } from "../../../config/games";
+import Button from "../Button/Button";
 import GameKingMenuTab from "../GameKingMenuTab/GameKingMenuTab";
 import "./GameKingMenu.scss";
 
@@ -48,6 +49,8 @@ function GameKingMenu() {
           )}
           {activeCategory === "blackjack" && <div>Blackjack!</div>}
         </div>
+        <p>TO START PLAY, SELECT A DENOM VALUE AND A GAME</p>
+        <Button text="RETURN TO GAME" />
       </div>
     </div>
   );
