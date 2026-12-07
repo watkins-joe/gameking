@@ -628,7 +628,6 @@ function Main() {
         <GameMenu
           selectedGameId={selectedGameId}
           onClose={() => setActiveModal(null)}
-          onGameSelect={handleGameSelect}
         />
       )}
       {activeModal === "gamekingmenu" && <GameKingMenu />}

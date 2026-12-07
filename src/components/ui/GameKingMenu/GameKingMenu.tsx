@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { GAMES } from "../../../config/games";
 import GameKingMenuTab from "../GameKingMenuTab/GameKingMenuTab";
 import "./GameKingMenu.scss";
 
@@ -28,7 +29,26 @@ function GameKingMenu() {
           onClick={() => handleCategoryClick("blackjack")}
         />
       </div>
-      <div className="gamekingmenu--container"></div>
+      <div className="gamekingmenu--container">
+        <div className="gamekingmenu--games-list">
+          {activeCategory === "poker" && (
+            <>
+              {Object.values(GAMES).map((game) => (
+                <button
+                  aria-label={`Select ${game.name}`}
+                  className="game-option"
+                  key={game.id}
+                  onClick={() => onGameSelect(game.id)}
+                  type="button"
+                >
+                  <img alt={game.name} src={`/assets/ui/games/${game.image}`} />
+                </button>
+              ))}
+            </>
+          )}
+          {activeCategory === "blackjack" && <div>Blackjack!</div>}
+        </div>
+      </div>
     </div>
   );
 }
