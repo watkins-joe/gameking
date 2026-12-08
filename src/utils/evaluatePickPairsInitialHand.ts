@@ -90,7 +90,7 @@ function evaluateDeucesWildCandidate(
   const highestKindCount =
     Math.max(0, ...rankCounts.values()) + wildCount;
   if (highestKindCount >= 3) return DEUCES_WILD_HAND_TYPES.THREE_OF_A_KIND;
-  if (wildCount > 0 || rankCounts.get(14) === 2) {
+  if ((rankCounts.get(14) ?? 0) + wildCount >= 2) {
     return PICK_PAIRS_DEUCES_WILD_HAND_TYPES.PAIR_OF_ACES;
   }
   return null;

@@ -23,14 +23,19 @@ export function evaluatePickPairsDeucesWildHand(
 
 function getLowPairRank(cardIds: readonly number[]): string {
   const rankCounts = new Map<number, number>();
+  let wildCount = 0;
   for (const cardId of cardIds) {
     const rank = (cardId % 13) + 2;
+    if (rank === 2) {
+      wildCount += 1;
+      continue;
+    }
     rankCounts.set(rank, (rankCounts.get(rank) ?? 0) + 1);
   }
 
   const pairCount = [...rankCounts.values()].filter((count) => count === 2).length;
   if (pairCount > 1) return PICK_PAIRS_DEUCES_WILD_HAND_TYPES.TWO_PAIR;
-  if (pairCount === 1 && rankCounts.get(14) === 2) {
+  if ((rankCounts.get(14) ?? 0) + wildCount >= 2) {
     return PICK_PAIRS_DEUCES_WILD_HAND_TYPES.PAIR_OF_ACES;
   }
   return HIGH_CARD;

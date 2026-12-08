@@ -121,6 +121,14 @@ describe("evaluatePickPairsInitialHand", () => {
     ).toBe(DEUCES_WILD_HAND_TYPES.THREE_OF_A_KIND);
   });
 
+  it("does not show a pair of aces for a deuce without a natural ace", () => {
+    const cards = [card(0, 2), card(1, 3), card(2, 5), card(3, 7)];
+
+    expect(
+      evaluatePickPairsInitialHand("pick-a-pair-deuces-wild", cards),
+    ).toBeNull();
+  });
+
   it("rejects views with the wrong number of visible cards or duplicates", () => {
     expect(() =>
       evaluatePickPairsInitialHand("pick-a-pair-double-double-bonus", [0, 1, 2]),

@@ -56,6 +56,20 @@ describe("evaluatePickPairsDeucesWildHand", () => {
     );
   });
 
+  it("uses a wild deuce with a natural ace for the pair-of-aces category", () => {
+    const aceAndDeuce = [
+      card(0, 14),
+      card(1, 2),
+      card(0, 4),
+      card(1, 7),
+      card(2, 10),
+    ];
+
+    expect(evaluatePickPairsDeucesWildHand(aceAndDeuce)).toBe(
+      PICK_PAIRS_DEUCES_WILD_HAND_TYPES.PAIR_OF_ACES,
+    );
+  });
+
   it("preserves the existing Deuces Wild special-hand classifications", () => {
     const fourDeucesWithAce = [
       0,
