@@ -46,6 +46,7 @@ import {
   createPickPairsRound,
   getPickPairsFinalCardIds,
 } from "../../../utils/pickPairs";
+import { getInitialHandResult } from "../../../utils/initialHandResult";
 import {
   FOUR_DEUCES_DEBUG_HAND,
   FOUR_OF_A_KIND_DEBUG_HAND,
@@ -481,8 +482,23 @@ function Main() {
           cardId,
           isHeld: [3, 4, 6, 7].includes(index),
         }));
-        dispatch(setPickPairsRound(createPickPairsRound(dealtCardIds)));
+        const dealtRound = createPickPairsRound(dealtCardIds);
+        dispatch(setPickPairsRound(dealtRound));
         showCards(dealtCards, () => {
+          const initialFaceUpCardIds = [
+            ...dealtRound.baseCardIds,
+            dealtRound.stacks.A[0],
+            dealtRound.stacks.B[0],
+          ];
+          const result = getInitialHandResult(
+            selectedGame,
+            initialFaceUpCardIds,
+            bet,
+          );
+          if (result && result.payoutCredits > 0) {
+            soundManager.play("win");
+          }
+          dispatch(setHandResult(result));
           dispatch(setGameState(GAME_STATES.Awaiting_Stack_Selection));
         }, DEAL_CARD_DELAY_MS);
         return;
@@ -510,7 +526,11 @@ function Main() {
       }));
 
       showCards(dealtCards, () => {
-        const result = getHandResult(dealtCards, bet, selectedGame);
+        const result = getInitialHandResult(
+          selectedGame,
+          dealtCards.map((card) => card.cardId),
+          bet,
+        );
         recordHandTrace("deal", dealtCards, selectedGame, result);
         if (result && result.payoutCredits > 0) {
           soundManager.play("win");

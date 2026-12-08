@@ -65,7 +65,7 @@ export function evaluateDeucesWildHand(
   }
 
   if (wildCount > 0 && canCompleteRoyalFlush(naturalRanks, naturalSuits)) {
-    return HAND.ROYAL_FLUSH_WITH_DEUCES;
+    return HAND.ROYAL_FLUSH_WITH_DEUCE;
   }
 
   if (wildCount > 0 && canMakeFiveOfAKind(rankCounts, wildCount, [ACE])) {

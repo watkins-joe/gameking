@@ -76,11 +76,6 @@ function PickPairsHand({
               </button>
             ))}
           </div>
-          {round !== null && canChooseStack && (
-            <div className="pick-pairs-hand__prompt">
-              PICK A STACK TO CONTINUE PLAY
-            </div>
-          )}
         </>
       ) : (
         <div className="pick-pairs-hand__final-hand">

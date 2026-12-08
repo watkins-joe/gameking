@@ -66,21 +66,4 @@
     min-width: 0;
   }
 
-  &__prompt {
-    position: absolute;
-    z-index: 5;
-    top: 50%;
-    left: 50%;
-    width: 72%;
-    padding: 0.2rem;
-    transform: translate(-50%, -50%);
-    border: 0.15rem solid #d0bf2d;
-    background-color: #090f49;
-    color: white;
-    font-family: "Oxanium Extra Bold", sans-serif;
-    font-size: clamp(0.55rem, 2.4vw, 1rem);
-    line-height: 1.15;
-    text-align: center;
-    pointer-events: none;
-  }
 }

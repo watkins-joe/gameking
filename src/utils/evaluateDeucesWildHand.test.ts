@@ -29,7 +29,7 @@ describe("Deuces Wild hand evaluation", () => {
     {
       name: "wild royal flush",
       cards: [10, 11, 12, 13].map((rank) => card(0, rank)).concat(card(1, 2)),
-      expected: HAND.ROYAL_FLUSH_WITH_DEUCES,
+      expected: HAND.ROYAL_FLUSH_WITH_DEUCE,
     },
     {
       name: "five aces",

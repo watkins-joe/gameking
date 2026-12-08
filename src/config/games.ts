@@ -14,6 +14,7 @@ import {
 } from "./pickPairsDeucesWildConfig";
 import { evaluatePickPairsDoubleDoubleBonusHand } from "../utils/evaluatePickPairsDoubleDoubleBonusHand";
 import { evaluatePickPairsDeucesWildHand } from "../utils/evaluatePickPairsDeucesWildHand";
+import { evaluatePickPairsInitialHand } from "../utils/evaluatePickPairsInitialHand";
 import {
   HAND_DISPLAY_NAMES,
   PAYOUTS_PER_BET,
@@ -45,6 +46,7 @@ export interface GameDefinition {
   handNames: Readonly<Record<HandRank, string>>;
   payoutsPerBet: GamePayoutTable;
   evaluateHand: (cardIds: readonly number[]) => HandRank;
+  evaluateInitialHand: (cardIds: readonly number[]) => HandRank | null;
   getCardAsset: (cardId: number) => CardAsset;
 }
 
@@ -75,6 +77,7 @@ export const GAMES: Record<GameId, GameDefinition> = {
     handNames: HAND_DISPLAY_NAMES,
     payoutsPerBet: PAYOUTS_PER_BET,
     evaluateHand,
+    evaluateInitialHand: evaluateHand,
     getCardAsset: getStandardCardAsset,
   },
   "deuces-wild-double-bonus": {
@@ -85,6 +88,10 @@ export const GAMES: Record<GameId, GameDefinition> = {
     handNames: DEUCES_WILD_HAND_DISPLAY_NAMES,
     payoutsPerBet: DEUCES_WILD_PAYOUTS_PER_BET,
     evaluateHand: evaluateDeucesWildHand,
+    evaluateInitialHand: (cardIds) => {
+      const rank = evaluateDeucesWildHand(cardIds);
+      return rank === "high_card" ? null : rank;
+    },
     getCardAsset: getDeucesWildCardAsset,
   },
   "pick-a-pair-double-double-bonus": {
@@ -95,6 +102,8 @@ export const GAMES: Record<GameId, GameDefinition> = {
     handNames: PICK_PAIRS_HAND_NAMES,
     payoutsPerBet: PICK_PAIRS_PAYOUTS_PER_BET,
     evaluateHand: evaluatePickPairsDoubleDoubleBonusHand,
+    evaluateInitialHand: (cardIds) =>
+      evaluatePickPairsInitialHand("pick-a-pair-double-double-bonus", cardIds),
     getCardAsset: getStandardCardAsset,
   },
   "pick-a-pair-deuces-wild": {
@@ -105,6 +114,8 @@ export const GAMES: Record<GameId, GameDefinition> = {
     handNames: PICK_PAIRS_DEUCES_WILD_HAND_NAMES,
     payoutsPerBet: PICK_PAIRS_DEUCES_WILD_PAYOUTS_PER_BET,
     evaluateHand: evaluatePickPairsDeucesWildHand,
+    evaluateInitialHand: (cardIds) =>
+      evaluatePickPairsInitialHand("pick-a-pair-deuces-wild", cardIds),
     getCardAsset: getDeucesWildCardAsset,
   },
 };

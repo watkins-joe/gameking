@@ -53,28 +53,29 @@ function GameKingMenu({
           />
         </div>
         <div className="gamekingmenu--container">
-          <div className="gamekingmenu--games-list">
-            {activeCategory === "poker" && (
-              <>
-                {Object.values(GAMES).map((game) => (
-                  <button
-                    aria-label={`Select ${game.name}`}
-                    className={`game-option${
-                      selectedGameId === game.id ? " is-selected" : ""
-                    }`}
-                    key={game.id}
-                    onClick={() => onGameSelect(game.id)}
-                    type="button"
-                  >
-                    <img
-                      alt={game.name}
-                      src={`/assets/ui/games/${game.image}`}
-                    />
-                  </button>
-                ))}
-              </>
-            )}
-            {/* {activeCategory === "blackjack" && <button
+          <div className="gamekingmenu--games-list--wrapper">
+            <div className="gamekingmenu--games-list">
+              {activeCategory === "poker" && (
+                <>
+                  {Object.values(GAMES).map((game) => (
+                    <button
+                      aria-label={`Select ${game.name}`}
+                      className={`game-option${
+                        selectedGameId === game.id ? " is-selected" : ""
+                      }`}
+                      key={game.id}
+                      onClick={() => onGameSelect(game.id)}
+                      type="button"
+                    >
+                      <img
+                        alt={game.name}
+                        src={`/assets/ui/games/${game.image}`}
+                      />
+                    </button>
+                  ))}
+                </>
+              )}
+              {/* {activeCategory === "blackjack" && <button
                     aria-label="Select Blackjack"
                     className={`game-option $${
                       selectedGameId === "blackjack" ? " is-selected" : ""
@@ -88,6 +89,7 @@ function GameKingMenu({
                       src={`/assets/ui/games/${game.image}`}
                     />
                   </button>} */}
+            </div>
           </div>
           <p>TO START PLAY, SELECT A DENOM VALUE AND A GAME</p>
 

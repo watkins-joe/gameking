@@ -11,7 +11,9 @@ function HandTitle({ gameState, title }: HandTitleProps) {
   const titleContainerRef = useRef<HTMLDivElement>(null);
   const titleTextRef = useRef<HTMLSpanElement>(null);
   const isInitialWin =
-    gameState === GAME_STATES.Awaiting_Holds && title.length > 0;
+    (gameState === GAME_STATES.Awaiting_Holds ||
+      gameState === GAME_STATES.Awaiting_Stack_Selection) &&
+    title.length > 0;
   const isResolvedWin =
     gameState === GAME_STATES.Game_Over && title.length > 0;
   const isWinningHand = isInitialWin || isResolvedWin;
