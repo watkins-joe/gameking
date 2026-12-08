@@ -17,6 +17,7 @@ interface GameKingMenuProps {
   onClose: () => void;
   onDenomClick: () => void;
   onGameSelect: (gameId: GameId) => void;
+  onVolumeClick: () => void;
 }
 
 function GameKingMenu({
@@ -26,6 +27,7 @@ function GameKingMenu({
   onClose,
   onDenomClick,
   onGameSelect,
+  onVolumeClick,
 }: GameKingMenuProps) {
   const [activeCategory, setActiveCategory] =
     useState<GameKingMenuCategory>("poker");
@@ -74,7 +76,20 @@ function GameKingMenu({
                 ))}
               </>
             )}
-            {activeCategory === "blackjack" && <div>Blackjack!</div>}
+            {/* {activeCategory === "blackjack" && <button
+                    aria-label="Select Blackjack"
+                    className={`game-option $${
+                      selectedGameId === "blackjack" ? " is-selected" : ""
+                    }`}
+                    key={game.id}
+                    onClick={() => onGameSelect(game.id)}
+                    type="button"
+                  >
+                    <img
+                      alt={game.name}
+                      src={`/assets/ui/games/${game.image}`}
+                    />
+                  </button>} */}
           </div>
           <div className="gamekingmenu--lower-controls">
             <div className="gamekingmenu--lower-controls--buttons">
@@ -85,7 +100,13 @@ function GameKingMenu({
               >
                 RETURN TO GAME
               </button>
-              <button className="gamekingmenu--menu-button">VOLUME</button>
+              <button
+                className="gamekingmenu--menu-button"
+                onClick={onVolumeClick}
+                type="button"
+              >
+                VOLUME
+              </button>
             </div>
             <div className="gamekingmenu--lower-controls--denom">
               <p>TO START PLAY, SELECT A DENOM VALUE AND A GAME</p>

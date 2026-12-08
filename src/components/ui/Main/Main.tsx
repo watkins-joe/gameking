@@ -127,6 +127,8 @@ function Main() {
   >(null);
   const [isGameKingDenomModalOpen, setIsGameKingDenomModalOpen] =
     useState(false);
+  const [isGameKingVolumeModalOpen, setIsGameKingVolumeModalOpen] =
+    useState(false);
   const [activeBetColumn, setActiveBetColumn] = useState<BetAmount | null>(
     BETTING_OPTIONS[DEFAULT_BETTING_INDEX],
   );
@@ -554,11 +556,13 @@ function Main() {
 
   function handleGameMenuClick() {
     setIsGameKingDenomModalOpen(false);
+    setIsGameKingVolumeModalOpen(false);
     setActiveModal("gamekingmenu");
   }
 
   function handleGameKingMenuClose() {
     setIsGameKingDenomModalOpen(false);
+    setIsGameKingVolumeModalOpen(false);
     setActiveModal(null);
   }
 
@@ -571,7 +575,20 @@ function Main() {
   }
 
   function handleVolumeClick() {
+    if (activeModal === "gamekingmenu") {
+      setIsGameKingVolumeModalOpen(true);
+      return;
+    }
+
     setActiveModal("volume");
+  }
+
+  function handleVolumeModalClose() {
+    if (activeModal === "gamekingmenu") {
+      setIsGameKingVolumeModalOpen(false);
+    } else {
+      setActiveModal(null);
+    }
   }
 
   function handleSoundVolumeChange(volume: number) {
@@ -585,6 +602,7 @@ function Main() {
     if (isRoundActive) return;
 
     setIsGameKingDenomModalOpen(false);
+    setIsGameKingVolumeModalOpen(false);
     setIsPlayCreditsVisible(false);
     dispatch(setSelectedGameId(gameId));
     dispatch(setHandResult(null));
@@ -632,13 +650,6 @@ function Main() {
   return (
     <div className="main-container">
       <header className="app-version">v{__APP_VERSION__}</header>
-      {activeModal === "volume" && (
-        <VolumeModal
-          volume={soundVolume}
-          onClose={() => setActiveModal(null)}
-          onVolumeChange={handleSoundVolumeChange}
-        />
-      )}
       {activeModal === "game-selection" && (
         <GameMenu
           selectedGameId={selectedGameId}
@@ -654,6 +665,7 @@ function Main() {
           onClose={handleGameKingMenuClose}
           onDenomClick={handleDenomClick}
           onGameSelect={handleGameSelect}
+          onVolumeClick={handleVolumeClick}
         />
       )}
       {(activeModal === "denomination" ||
@@ -662,6 +674,14 @@ function Main() {
           selectedDenomination={denomination}
           onClose={handleDenomModalClose}
           onDenominationChange={handleDenominationChange}
+        />
+      )}
+      {(activeModal === "volume" ||
+        (activeModal === "gamekingmenu" && isGameKingVolumeModalOpen)) && (
+        <VolumeModal
+          volume={soundVolume}
+          onClose={handleVolumeModalClose}
+          onVolumeChange={handleSoundVolumeChange}
         />
       )}
       <Paytable

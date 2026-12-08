@@ -49,10 +49,16 @@
 
   &--games-list {
     display: flex;
-    justify-content: flex-start;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
 
     .game-option {
       border: 0;
+
+      button {
+        display: flex;
+      }
 
       img {
         height: 4rem;
