@@ -123,6 +123,7 @@ export const PAYOUTS_PER_BET: Record<BetAmount, Record<WinningHand, number>> = {
 export const GAME_STATES = {
   Game_Over: "GAME_OVER",
   Awaiting_Holds: "AWAITING_HOLDS",
+  Awaiting_Stack_Selection: "AWAITING_STACK_SELECTION",
 } as const;
 
 export type GameState = (typeof GAME_STATES)[keyof typeof GAME_STATES];

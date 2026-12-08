@@ -7,6 +7,7 @@ import {
   type BetAmount,
   type Denomination,
 } from "../../../config/gameConfig";
+import type { PickPairsStackId } from "../../../config/pickPairsConfig";
 import {
   GAMES,
   type GameDefinition,
@@ -27,6 +28,7 @@ import {
   setGameState,
   setHandResult,
   setHandState,
+  setPickPairsRound,
   setSelectedGameId,
   setWinCredits,
   STARTING_BALANCE_CENTS,
@@ -40,6 +42,10 @@ import {
   saveSelectedGame,
 } from "../../../utils/balanceStorage";
 import { CARDS, shuffle } from "../../../utils/cards";
+import {
+  createPickPairsRound,
+  getPickPairsFinalCardIds,
+} from "../../../utils/pickPairs";
 import {
   FOUR_DEUCES_DEBUG_HAND,
   FOUR_OF_A_KIND_DEBUG_HAND,
@@ -61,6 +67,7 @@ import GameMenu from "../GameMenu/GameMenu";
 import HandTitle from "../HandTitle/HandTitle";
 import InteractiveHand from "../InteractiveHand/InteractiveHand";
 import Paytable from "../Paytable/Paytable";
+import PickPairsHand from "../PickPairsHand/PickPairsHand";
 import VolumeModal from "../VolumeModal/VolumeModal";
 import WinMeter from "../WinMeter/WinMeter";
 import "./Main.scss";
@@ -72,7 +79,7 @@ const PLAY_CREDITS_VISIBLE_MS = 5000;
 const PLAY_CREDITS_HIDDEN_MS = 5000;
 
 interface HandTrace {
-  phase: "deal" | "draw";
+  phase: "deal" | "draw" | "pick-a-pairs";
   gameId: GameId;
   cardIds: number[];
   rank: HandRank;
@@ -114,6 +121,7 @@ function Main() {
     gameState,
     handResult,
     handState,
+    pickPairsRound,
     selectedGameId,
     winCredits,
   } = useAppSelector((state) => state.gameplay);
@@ -268,6 +276,7 @@ function Main() {
   function showCards(
     cards: INITIAL_HAND_STATE_TYPE,
     onComplete: (finalCards: INITIAL_HAND_STATE_TYPE) => void,
+    initialRevealDelayMs = 0,
   ) {
     const hiddenCards = cards.map((card) =>
       card.isHeld ? { ...card } : { cardId: null, isHeld: false },
@@ -300,7 +309,14 @@ function Main() {
       );
     };
 
-    revealNext();
+    if (initialRevealDelayMs > 0) {
+      dealTimeoutRef.current = window.setTimeout(
+        revealNext,
+        initialRevealDelayMs,
+      );
+    } else {
+      revealNext();
+    }
   }
 
   function getHandResult(
@@ -346,6 +362,58 @@ function Main() {
     });
   }
 
+  function evaluateAndPayHand(
+    cards: INITIAL_HAND_STATE_TYPE,
+    phase: HandTrace["phase"],
+    bet: BetAmount = currentBet,
+    game: GameDefinition = selectedGame,
+  ) {
+    const result = getHandResult(cards, bet, game);
+    recordHandTrace(phase, cards, game, result);
+    const payoutCents = (result?.payoutCredits ?? 0) * denominationValueCents;
+
+    dispatch(setHandResult(result));
+    dispatch(adjustBalanceCents(payoutCents));
+    dispatch(setGameState(GAME_STATES.Game_Over));
+
+    if (!result || payoutCents === 0) {
+      dispatch(setWinCredits(0));
+      setIsCountingPayout(false);
+      return;
+    }
+
+    const startingBalanceCents = displayBalanceCents;
+    const startTime = performance.now();
+    setIsCountingPayout(true);
+    soundManager.playLoop();
+
+    const countUp = (currentTime: number) => {
+      const progress = getPayoutCountUpProgress(
+        currentTime - startTime,
+        result.payoutCredits,
+      );
+
+      dispatch(
+        setDisplayBalanceCents(
+          Math.round(startingBalanceCents + payoutCents * progress),
+        ),
+      );
+      dispatch(setWinCredits(Math.round(result.payoutCredits * progress)));
+
+      if (progress < 1) {
+        payoutAnimationFrameRef.current = requestAnimationFrame(countUp);
+      } else {
+        payoutAnimationFrameRef.current = null;
+        soundManager.stopLoop();
+        dispatch(setDisplayBalanceCents(startingBalanceCents + payoutCents));
+        dispatch(setWinCredits(result.payoutCredits));
+        setIsCountingPayout(false);
+      }
+    };
+
+    payoutAnimationFrameRef.current = requestAnimationFrame(countUp);
+  }
+
   function handleDeal(
     bet: BetAmount = currentBet,
     forceCountUpPaytable = false,
@@ -362,7 +430,7 @@ function Main() {
     }
 
     let customDebugHand: number[] | null = null;
-    if (isCustomHandDebug) {
+    if (isCustomHandDebug && selectedGame.playMode !== "pick-pairs") {
       try {
         const cards = debugParams.get("cards");
         if (cards === null) {
@@ -398,6 +466,7 @@ function Main() {
     dispatch(setDisplayBalanceCents(displayBalanceCents - wagerCostCents));
     dispatch(setWinCredits(0));
     dispatch(setHandResult(null));
+    dispatch(setPickPairsRound(null));
     setHandTrace(null);
     dispatch(setGameState(GAME_STATES.Game_Over));
     dispatch(setHandState(INITIAL_HAND_STATE.map((card) => ({ ...card }))));
@@ -406,6 +475,19 @@ function Main() {
 
     const dealCards = () => {
       setIsBetting(false);
+      if (selectedGame.playMode === "pick-pairs") {
+        const dealtCardIds = shuffle(CARDS).slice(0, 8);
+        const dealtCards = dealtCardIds.map((cardId, index) => ({
+          cardId,
+          isHeld: [3, 4, 6, 7].includes(index),
+        }));
+        dispatch(setPickPairsRound(createPickPairsRound(dealtCardIds)));
+        showCards(dealtCards, () => {
+          dispatch(setGameState(GAME_STATES.Awaiting_Stack_Selection));
+        }, DEAL_CARD_DELAY_MS);
+        return;
+      }
+
       const dealtCardIds = customDebugHand
         ? customDebugHand
         : isRoyalFlushDebug
@@ -492,50 +574,41 @@ function Main() {
     dispatch(setHandResult(null));
     dispatch(setWinCredits(0));
     showCards(finalHand, (drawnCards) => {
-      const result = getHandResult(drawnCards);
-      recordHandTrace("draw", drawnCards, selectedGame, result);
-      const payoutCents = (result?.payoutCredits ?? 0) * denominationValueCents;
+      evaluateAndPayHand(drawnCards, "draw");
+    });
+  }
 
-      dispatch(setHandResult(result));
-      dispatch(adjustBalanceCents(payoutCents));
-      dispatch(setGameState(GAME_STATES.Game_Over));
+  function handlePickPairsStack(stackId: PickPairsStackId) {
+    if (
+      selectedGame.playMode !== "pick-pairs" ||
+      gameState !== GAME_STATES.Awaiting_Stack_Selection ||
+      isDrawing ||
+      isBetting ||
+      isCountingPayout ||
+      pickPairsRound === null ||
+      pickPairsRound.selectedStack !== null
+    ) {
+      return;
+    }
 
-      if (!result || payoutCents === 0) {
-        dispatch(setWinCredits(0));
-        setIsCountingPayout(false);
-        return;
-      }
+    const finalCardIds = getPickPairsFinalCardIds(pickPairsRound, stackId);
+    const finalHand = finalCardIds.map((cardId) => ({
+      cardId,
+      isHeld: false,
+    }));
+    const cardsToReveal = finalHand.map((card, index) => ({
+      ...card,
+      isHeld: index < pickPairsRound.baseCardIds.length,
+    }));
 
-      const startingBalanceCents = displayBalanceCents;
-      const startTime = performance.now();
-      setIsCountingPayout(true);
-      soundManager.playLoop();
-
-      const countUp = (currentTime: number) => {
-        const progress = getPayoutCountUpProgress(
-          currentTime - startTime,
-          result.payoutCredits,
-        );
-
-        dispatch(
-          setDisplayBalanceCents(
-            Math.round(startingBalanceCents + payoutCents * progress),
-          ),
-        );
-        dispatch(setWinCredits(Math.round(result.payoutCredits * progress)));
-
-        if (progress < 1) {
-          payoutAnimationFrameRef.current = requestAnimationFrame(countUp);
-        } else {
-          payoutAnimationFrameRef.current = null;
-          soundManager.stopLoop();
-          dispatch(setDisplayBalanceCents(startingBalanceCents + payoutCents));
-          dispatch(setWinCredits(result.payoutCredits));
-          setIsCountingPayout(false);
-        }
-      };
-
-      payoutAnimationFrameRef.current = requestAnimationFrame(countUp);
+    dispatch(
+      setPickPairsRound({ ...pickPairsRound, selectedStack: stackId }),
+    );
+    dispatch(setHandResult(null));
+    dispatch(setWinCredits(0));
+    showCards(cardsToReveal, () => {
+      dispatch(setHandState(finalHand));
+      evaluateAndPayHand(finalHand, "pick-a-pairs");
     });
   }
 
@@ -606,6 +679,7 @@ function Main() {
     setIsPlayCreditsVisible(false);
     dispatch(setSelectedGameId(gameId));
     dispatch(setHandResult(null));
+    dispatch(setPickPairsRound(null));
     setHandTrace(null);
     dispatch(setWinCredits(0));
     dispatch(setGameState(GAME_STATES.Game_Over));
@@ -621,6 +695,7 @@ function Main() {
 
   const isRoundActive =
     gameState === GAME_STATES.Awaiting_Holds ||
+    gameState === GAME_STATES.Awaiting_Stack_Selection ||
     isDrawing ||
     isBetting ||
     isCountingPayout;
@@ -689,15 +764,38 @@ function Main() {
         winningHand={handResult?.rank ?? null}
       />
       <HandTitle gameState={gameState} title={handResult?.title ?? ""} />
-      <InteractiveHand
-        gameState={gameState}
-        handState={[handState]}
-        isDrawing={isDrawing}
-        game={selectedGame}
-        showPlayCredits={isPlayCreditsVisible}
-        playCreditsText={playCreditsText}
-        onCardClick={handleCardClick}
-      />
+      {selectedGame.playMode === "pick-pairs" ? (
+        <PickPairsHand
+          canChooseStack={
+            gameState === GAME_STATES.Awaiting_Stack_Selection &&
+            !isDrawing &&
+            !isBetting &&
+            !isCountingPayout
+          }
+          game={selectedGame}
+          revealedCardPositions={
+            new Set(
+              handState.flatMap((card, index) =>
+                card.cardId !== null && !card.isHeld ? [index] : [],
+              ),
+            )
+          }
+          round={pickPairsRound}
+          showPlayCredits={isPlayCreditsVisible}
+          playCreditsText={playCreditsText}
+          onChooseStack={handlePickPairsStack}
+        />
+      ) : (
+        <InteractiveHand
+          gameState={gameState}
+          handState={[handState]}
+          isDrawing={isDrawing}
+          game={selectedGame}
+          showPlayCredits={isPlayCreditsVisible}
+          playCreditsText={playCreditsText}
+          onCardClick={handleCardClick}
+        />
+      )}
       {isHandTraceEnabled && (
         <div className="hand-trace" aria-live="polite">
           {handTrace ? (

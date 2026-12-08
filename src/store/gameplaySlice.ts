@@ -12,6 +12,7 @@ import {
   INITIAL_HAND_STATE,
   type INITIAL_HAND_STATE_TYPE,
 } from "../config/hands";
+import type { PickPairsRound } from "../config/pickPairsConfig";
 
 export const STARTING_BALANCE_CENTS = 100_000;
 const DEFAULT_DENOMINATION: Denomination = "25c";
@@ -32,6 +33,7 @@ export interface GameplayState {
   gameState: GameState;
   handState: INITIAL_HAND_STATE_TYPE;
   handResult: HandResult | null;
+  pickPairsRound: PickPairsRound | null;
 }
 
 export function createInitialGameplayState(): GameplayState {
@@ -45,6 +47,7 @@ export function createInitialGameplayState(): GameplayState {
     gameState: GAME_STATES.Game_Over,
     handState: INITIAL_HAND_STATE.map((card) => ({ ...card })),
     handResult: null,
+    pickPairsRound: null,
   };
 }
 
@@ -82,6 +85,9 @@ const gameplaySlice = createSlice({
     setHandResult(state, action: PayloadAction<HandResult | null>) {
       state.handResult = action.payload;
     },
+    setPickPairsRound(state, action: PayloadAction<PickPairsRound | null>) {
+      state.pickPairsRound = action.payload;
+    },
     toggleCardHold(state, action: PayloadAction<number>) {
       const card = state.handState[action.payload];
       if (!card || card.cardId === null) return;
@@ -109,6 +115,7 @@ export const {
   setGameState,
   setHandResult,
   setHandState,
+  setPickPairsRound,
   setSelectedGameId,
   setWinCredits,
   toggleCardHold,

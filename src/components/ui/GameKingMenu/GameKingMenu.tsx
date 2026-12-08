@@ -59,7 +59,7 @@ function GameKingMenu({
                 {Object.values(GAMES).map((game) => (
                   <button
                     aria-label={`Select ${game.name}`}
-                    className={`game-option $${
+                    className={`game-option${
                       selectedGameId === game.id ? " is-selected" : ""
                     }`}
                     key={game.id}

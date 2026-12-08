@@ -5,13 +5,22 @@ import {
   DEUCES_WILD_PAYOUTS_PER_BET,
 } from "./deucesWildConfig";
 import {
+  PICK_PAIRS_HAND_NAMES,
+  PICK_PAIRS_PAYOUTS_PER_BET,
+} from "./pickPairsConfig";
+import { evaluatePickPairsDoubleDoubleBonusHand } from "../utils/evaluatePickPairsDoubleDoubleBonusHand";
+import {
   HAND_DISPLAY_NAMES,
   PAYOUTS_PER_BET,
   type BetAmount,
 } from "./gameConfig";
 
-export type GameId = "double-double-bonus" | "deuces-wild-double-bonus";
+export type GameId =
+  | "double-double-bonus"
+  | "deuces-wild-double-bonus"
+  | "pick-a-pair-double-double-bonus";
 export type HandRank = string;
+export type GamePlayMode = "draw" | "pick-pairs";
 export type GamePayoutTable = Record<
   BetAmount,
   Readonly<Record<HandRank, number>>
@@ -26,6 +35,7 @@ export interface GameDefinition {
   id: GameId;
   name: string;
   image: string;
+  playMode: GamePlayMode;
   handNames: Readonly<Record<HandRank, string>>;
   payoutsPerBet: GamePayoutTable;
   evaluateHand: (cardIds: readonly number[]) => HandRank;
@@ -55,6 +65,7 @@ export const GAMES: Record<GameId, GameDefinition> = {
     id: "double-double-bonus",
     name: "DOUBLE DBL BONUS",
     image: "DDB.png",
+    playMode: "draw",
     handNames: HAND_DISPLAY_NAMES,
     payoutsPerBet: PAYOUTS_PER_BET,
     evaluateHand,
@@ -64,9 +75,20 @@ export const GAMES: Record<GameId, GameDefinition> = {
     id: "deuces-wild-double-bonus",
     name: "DEUCES WILD DOUBLE BONUS",
     image: "DWDB.png",
+    playMode: "draw",
     handNames: DEUCES_WILD_HAND_DISPLAY_NAMES,
     payoutsPerBet: DEUCES_WILD_PAYOUTS_PER_BET,
     evaluateHand: evaluateDeucesWildHand,
     getCardAsset: getDeucesWildCardAsset,
+  },
+  "pick-a-pair-double-double-bonus": {
+    id: "pick-a-pair-double-double-bonus",
+    name: "PICK A PAIR DDB",
+    image: "PPDDB.png",
+    playMode: "pick-pairs",
+    handNames: PICK_PAIRS_HAND_NAMES,
+    payoutsPerBet: PICK_PAIRS_PAYOUTS_PER_BET,
+    evaluateHand: evaluatePickPairsDoubleDoubleBonusHand,
+    getCardAsset: getStandardCardAsset,
   },
 };

@@ -8,6 +8,7 @@ import type { GameDefinition } from "../../../config/games";
 import type { INITIAL_HAND_STATE_TYPE } from "../../../config/hands";
 import HoldSelectionGesture from "../../../utils/HoldSelectionGesture";
 import PlayCredits from "../PlayCredits/PlayCredits";
+import PlayingCard from "../PlayingCard/PlayingCard";
 import "./InteractiveHand.scss";
 
 interface InteractiveHandProps {
@@ -86,24 +87,15 @@ function InteractiveHand({
       }`}
     >
       {handState[0].map((card, index) => {
-        const asset =
-          card.cardId === null
-            ? { src: "/assets/cards/back-v2.png", alt: "Card Back" }
-            : game.getCardAsset(card.cardId);
-
         return (
-          <div className="card-container" key={index}>
-            <img
-              alt={asset.alt}
-              draggable={false}
-              onPointerDown={(event) => handleCardPointerDown(index, event)}
-              onPointerEnter={(event) => handleCardPointerEnter(index, event)}
-              src={asset.src}
-            />
-            {card.isHeld && card.cardId !== null && (
-              <div className="hold-badge">HELD</div>
-            )}
-          </div>
+          <PlayingCard
+            cardId={card.cardId}
+            game={game}
+            isHeld={card.isHeld}
+            key={index}
+            onPointerDown={(event) => handleCardPointerDown(index, event)}
+            onPointerEnter={(event) => handleCardPointerEnter(index, event)}
+          />
         );
       })}
       {showPlayCredits && <PlayCredits text={playCreditsText} />}
