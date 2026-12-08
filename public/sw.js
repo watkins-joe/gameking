@@ -1,4 +1,4 @@
-const CACHE_NAME = "gameking-app-v4";
+const CACHE_NAME = "gameking-app-v5";
 const APP_SHELL = [
   "/",
   "/index.html",

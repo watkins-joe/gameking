@@ -665,7 +665,6 @@ function Main() {
           onClose={handleGameKingMenuClose}
           onDenomClick={handleDenomClick}
           onGameSelect={handleGameSelect}
-          onVolumeClick={handleVolumeClick}
         />
       )}
       {(activeModal === "denomination" ||
