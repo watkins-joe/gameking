@@ -13,13 +13,28 @@ export function evaluatePickPairsInitialHand(
 ): HandRank | null {
   validateInitialCards(cardIds);
 
-  if (gameId === "pick-a-pair-double-double-bonus") {
-    return evaluateDoubleDoubleBonusInitialHand(cardIds);
+  if (
+    gameId !== "pick-a-pair-double-double-bonus" &&
+    gameId !== "pick-a-pair-deuces-wild"
+  ) {
+    return null;
   }
-  if (gameId === "pick-a-pair-deuces-wild") {
-    return evaluateDeucesWildInitialHand(cardIds);
+
+  const [baseCardA, baseCardB, stackACard, stackBCard] = cardIds;
+  if (
+    baseCardA === undefined ||
+    baseCardB === undefined ||
+    stackACard === undefined ||
+    stackBCard === undefined
+  ) {
+    return null;
   }
-  return null;
+
+  const candidateRanks = [
+    evaluateCandidateHand(gameId, [baseCardA, baseCardB, stackACard]),
+    evaluateCandidateHand(gameId, [baseCardA, baseCardB, stackBCard]),
+  ];
+  return getHighestRank(gameId, candidateRanks);
 }
 
 function validateInitialCards(cardIds: readonly number[]): void {
@@ -41,28 +56,24 @@ function validateInitialCards(cardIds: readonly number[]): void {
   }
 }
 
-function evaluateDoubleDoubleBonusInitialHand(
+function evaluateCandidateHand(
+  gameId: GameId,
+  cardIds: readonly number[],
+): HandRank | null {
+  return gameId === "pick-a-pair-double-double-bonus"
+    ? evaluateDoubleDoubleBonusCandidate(cardIds)
+    : evaluateDeucesWildCandidate(cardIds);
+}
+
+function evaluateDoubleDoubleBonusCandidate(
   cardIds: readonly number[],
 ): HandRank | null {
   const rankCounts = countRanks(cardIds);
-  const fourOfAKindRank = [...rankCounts].find(([, count]) => count === 4)?.[0];
-  if (fourOfAKindRank === 14) return HAND_TYPES.FOUR_ACES;
-  if (fourOfAKindRank !== undefined && fourOfAKindRank <= 4) {
-    return HAND_TYPES.FOUR_TWOS_THREE_FOURS;
-  }
-  if (fourOfAKindRank !== undefined) {
-    return HAND_TYPES.FOUR_FIVES_THRU_KINGS;
-  }
   if ([...rankCounts.values()].some((count) => count === 3)) {
     return HAND_TYPES.THREE_OF_A_KIND;
   }
 
-  const pairRanks = [...rankCounts]
-    .filter(([, count]) => count === 2)
-    .map(([rank]) => rank);
-  if (pairRanks.length > 1) return HAND_TYPES.TWO_PAIR;
-
-  const pairRank = pairRanks[0];
+  const pairRank = [...rankCounts].find(([, count]) => count === 2)?.[0];
   if (pairRank === undefined) return null;
   if (pairRank >= 11) return HAND_TYPES.JACKS_OR_BETTER;
   if (pairRank === 9 || pairRank === 10) {
@@ -71,26 +82,47 @@ function evaluateDoubleDoubleBonusInitialHand(
   return null;
 }
 
-function evaluateDeucesWildInitialHand(
+function evaluateDeucesWildCandidate(
   cardIds: readonly number[],
 ): HandRank | null {
   const wildCount = cardIds.filter((cardId) => cardId % 13 === 0).length;
-  if (wildCount === 4) return DEUCES_WILD_HAND_TYPES.FOUR_DEUCES;
-
   const rankCounts = countRanks(cardIds, true);
   const highestKindCount =
     Math.max(0, ...rankCounts.values()) + wildCount;
-  if (highestKindCount >= 4) return DEUCES_WILD_HAND_TYPES.FOUR_OF_A_KIND;
   if (highestKindCount >= 3) return DEUCES_WILD_HAND_TYPES.THREE_OF_A_KIND;
-
-  const pairCount = [...rankCounts.values()].filter(
-    (count) => count === 2,
-  ).length;
-  if (pairCount > 1) return PICK_PAIRS_DEUCES_WILD_HAND_TYPES.TWO_PAIR;
   if (wildCount > 0 || rankCounts.get(14) === 2) {
     return PICK_PAIRS_DEUCES_WILD_HAND_TYPES.PAIR_OF_ACES;
   }
   return null;
+}
+
+function getHighestRank(
+  gameId: GameId,
+  candidateRanks: readonly (HandRank | null)[],
+): HandRank | null {
+  const rankOrder: readonly HandRank[] =
+    gameId === "pick-a-pair-double-double-bonus"
+      ? [
+          HAND_TYPES.THREE_OF_A_KIND,
+          HAND_TYPES.JACKS_OR_BETTER,
+          PICK_PAIRS_HAND_TYPES.PAIR_OF_NINES_OR_TENS,
+        ]
+      : [
+          DEUCES_WILD_HAND_TYPES.THREE_OF_A_KIND,
+          PICK_PAIRS_DEUCES_WILD_HAND_TYPES.PAIR_OF_ACES,
+        ];
+
+  let highestRank: HandRank | null = null;
+  let highestPriority = Number.POSITIVE_INFINITY;
+  for (const rank of candidateRanks) {
+    if (rank === null) continue;
+    const priority = rankOrder.indexOf(rank);
+    if (priority >= 0 && priority < highestPriority) {
+      highestRank = rank;
+      highestPriority = priority;
+    }
+  }
+  return highestRank;
 }
 
 function countRanks(
