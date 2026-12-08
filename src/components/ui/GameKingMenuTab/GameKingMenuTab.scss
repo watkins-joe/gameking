@@ -1,8 +1,15 @@
 .game-category {
   border: 5px solid #d0bf2d;
   border-bottom: 0;
-  display: flex;
+  display: inline-block;
   height: calc(1.5rem + 5px);
+  width: fit-content;
+
+  img {
+    display: block;
+    height: 100%;
+    width: auto;
+  }
 
   &.active {
     z-index: 6;
