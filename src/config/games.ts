@@ -8,7 +8,12 @@ import {
   PICK_PAIRS_HAND_NAMES,
   PICK_PAIRS_PAYOUTS_PER_BET,
 } from "./pickPairsConfig";
+import {
+  PICK_PAIRS_DEUCES_WILD_HAND_NAMES,
+  PICK_PAIRS_DEUCES_WILD_PAYOUTS_PER_BET,
+} from "./pickPairsDeucesWildConfig";
 import { evaluatePickPairsDoubleDoubleBonusHand } from "../utils/evaluatePickPairsDoubleDoubleBonusHand";
+import { evaluatePickPairsDeucesWildHand } from "../utils/evaluatePickPairsDeucesWildHand";
 import {
   HAND_DISPLAY_NAMES,
   PAYOUTS_PER_BET,
@@ -18,7 +23,8 @@ import {
 export type GameId =
   | "double-double-bonus"
   | "deuces-wild-double-bonus"
-  | "pick-a-pair-double-double-bonus";
+  | "pick-a-pair-double-double-bonus"
+  | "pick-a-pair-deuces-wild";
 export type HandRank = string;
 export type GamePlayMode = "draw" | "pick-pairs";
 export type GamePayoutTable = Record<
@@ -90,5 +96,15 @@ export const GAMES: Record<GameId, GameDefinition> = {
     payoutsPerBet: PICK_PAIRS_PAYOUTS_PER_BET,
     evaluateHand: evaluatePickPairsDoubleDoubleBonusHand,
     getCardAsset: getStandardCardAsset,
+  },
+  "pick-a-pair-deuces-wild": {
+    id: "pick-a-pair-deuces-wild",
+    name: "PICK A PAIR DEUCES WILD",
+    image: "PPDW.png",
+    playMode: "pick-pairs",
+    handNames: PICK_PAIRS_DEUCES_WILD_HAND_NAMES,
+    payoutsPerBet: PICK_PAIRS_DEUCES_WILD_PAYOUTS_PER_BET,
+    evaluateHand: evaluatePickPairsDeucesWildHand,
+    getCardAsset: getDeucesWildCardAsset,
   },
 };
