@@ -6,17 +6,30 @@ import "./BlackjackTable.scss";
 
 interface BlackjackTableProps {
   dealerCardIds: readonly number[];
-  playerCardIds: readonly number[];
+  dealerHoleCardHidden: boolean;
+  activePlayerHandIndex: number | null;
+  playerHands: readonly { cardIds: readonly number[] }[];
 }
 
-function BlackjackTable({ dealerCardIds, playerCardIds }: BlackjackTableProps) {
+function BlackjackTable({
+  dealerCardIds,
+  dealerHoleCardHidden,
+  activePlayerHandIndex,
+  playerHands,
+}: BlackjackTableProps) {
+  const handsWithCards = playerHands.filter(({ cardIds }) => cardIds.length > 0);
   const playerTotal =
-    playerCardIds.length > 0
-      ? getBlackjackHandValue(playerCardIds).total
+    handsWithCards.length > 0
+      ? handsWithCards
+          .map(({ cardIds }) => getBlackjackHandValue(cardIds).total)
+          .join(" / ")
       : null;
-  const dealerUpcardTotal =
-    dealerCardIds.length > 0
-      ? getBlackjackHandValue([dealerCardIds[0]]).total
+  const visibleDealerCardIds = dealerHoleCardHidden
+    ? dealerCardIds.slice(0, 1)
+    : dealerCardIds;
+  const dealerTotal =
+    visibleDealerCardIds.length > 0
+      ? getBlackjackHandValue(visibleDealerCardIds).total
       : null;
 
   return (
@@ -28,19 +41,39 @@ function BlackjackTable({ dealerCardIds, playerCardIds }: BlackjackTableProps) {
             {playerTotal ?? "--"}
           </div>
         </div>
-        <BlackjackCards cardIds={playerCardIds} />
+        <div className="blackjack-hand__player-hands">
+          {playerHands.length > 0 ? (
+            playerHands.map((hand, index) => (
+              <div className="blackjack-player-hand" key={index}>
+                <BlackjackCards cardIds={hand.cardIds} />
+                {playerHands.length > 1 &&
+                  activePlayerHandIndex === index && (
+                    <span
+                      aria-label={`Hand ${index + 1} active`}
+                      className="blackjack-player-hand__active-indicator"
+                    >
+                      ⬅
+                    </span>
+                  )}
+              </div>
+            ))
+          ) : (
+            <BlackjackCards cardIds={[]} />
+          )}
+        </div>
       </section>
       <section className="blackjack-hand" aria-label="Dealer hand">
         <div className="blackjack-hand__heading">
           <h2 className="blackjack-hand__label">DEALER</h2>
-          <div
-            className="blackjack-hand__total"
-            aria-label="Dealer upcard value"
-          >
-            {dealerUpcardTotal ?? "--"}
+          <div className="blackjack-hand__total" aria-label="Dealer total">
+            {dealerTotal ?? "--"}
           </div>
         </div>
-        <BlackjackCards cardIds={dealerCardIds} isDealer />
+        <BlackjackCards
+          cardIds={dealerCardIds}
+          hideDealerHoleCard={dealerHoleCardHidden}
+          isDealer
+        />
       </section>
     </div>
   );
@@ -48,10 +81,15 @@ function BlackjackTable({ dealerCardIds, playerCardIds }: BlackjackTableProps) {
 
 interface BlackjackCardsProps {
   cardIds: readonly number[];
+  hideDealerHoleCard?: boolean;
   isDealer?: boolean;
 }
 
-function BlackjackCards({ cardIds, isDealer = false }: BlackjackCardsProps) {
+function BlackjackCards({
+  cardIds,
+  hideDealerHoleCard = false,
+  isDealer = false,
+}: BlackjackCardsProps) {
   const rowCount = Math.ceil(MAX_BLACKJACK_HAND_CARD_COUNT / 3);
   const lastRowCardCount =
     cardIds.length === 0 ? 2 : ((cardIds.length - 1) % 3) + 1;
@@ -76,8 +114,8 @@ function BlackjackCards({ cardIds, isDealer = false }: BlackjackCardsProps) {
         <BlackjackCardRow
           cardIds={cardIds.slice(rowIndex * 3, rowIndex * 3 + 3)}
           firstCardIndex={rowIndex * 3}
-          handIsEmpty={cardIds.length === 0}
           isDealer={isDealer}
+          hideDealerHoleCard={hideDealerHoleCard}
           key={rowIndex}
           rowIndex={rowIndex}
         />
@@ -89,7 +127,7 @@ function BlackjackCards({ cardIds, isDealer = false }: BlackjackCardsProps) {
 interface BlackjackCardRowProps {
   cardIds: readonly number[];
   firstCardIndex: number;
-  handIsEmpty: boolean;
+  hideDealerHoleCard: boolean;
   isDealer: boolean;
   rowIndex: number;
 }
@@ -97,7 +135,7 @@ interface BlackjackCardRowProps {
 function BlackjackCardRow({
   cardIds,
   firstCardIndex,
-  handIsEmpty,
+  hideDealerHoleCard,
   isDealer,
   rowIndex,
 }: BlackjackCardRowProps) {
@@ -120,29 +158,24 @@ function BlackjackCardRow({
     >
       {Array.from({ length: 3 }, (_, columnIndex) => {
         const cardIndex = firstCardIndex + columnIndex;
+        if (cardIndex >= MAX_BLACKJACK_HAND_CARD_COUNT) return null;
+
         const cardId = cardIds[columnIndex];
         if (cardId === undefined) {
-          if (handIsEmpty && cardIndex < 2) {
-            return (
-              <img
-                alt="Card back placeholder"
-                className="blackjack-card blackjack-card--placeholder"
-                key={cardIndex}
-                src="/assets/cards/back-v2.png"
-              />
-            );
-          }
+          if (cardIndex >= 2) return null;
 
           return (
-            <div
-              aria-hidden="true"
-              className="blackjack-card blackjack-card--future"
+            <img
+              alt="Card back placeholder"
+              className="blackjack-card blackjack-card--placeholder"
               key={cardIndex}
+              src="/assets/cards/back-v2.png"
             />
           );
         }
 
-        const isHiddenHoleCard = isDealer && cardIndex === 1;
+        const isHiddenHoleCard =
+          isDealer && hideDealerHoleCard && cardIndex === 1;
         const src = isHiddenHoleCard
           ? "/assets/cards/back-v2.png"
           : `/assets/cards/${String(cardId).padStart(2, "0")}.png`;

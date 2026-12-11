@@ -11,8 +11,8 @@
 
 .blackjack-hand {
   --blackjack-card-width: 6rem;
-  --blackjack-card-step: 2rem;
-  --blackjack-row-indent: 0.5rem;
+  --blackjack-card-step: 2.2rem;
+  --blackjack-row-indent: 0.75rem;
   --blackjack-card-row-step: 6rem;
   --blackjack-card-stagger-y: 1rem;
   --blackjack-card-height: 7.75rem;
@@ -54,6 +54,30 @@
   width: var(--blackjack-card-area-width);
 }
 
+.blackjack-hand__player-hands {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1.5rem;
+}
+
+.blackjack-player-hand {
+  position: relative;
+  width: var(--blackjack-card-area-width);
+}
+
+.blackjack-player-hand__active-indicator {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 0.35rem);
+  color: #cff646;
+  font-size: 1.5rem;
+  line-height: 1;
+  transform: translateY(-50%);
+  animation: blackjack-active-indicator-blink 1s steps(1, end) infinite;
+}
+
 .blackjack-card-row {
   display: flex;
   position: absolute;
@@ -84,25 +108,17 @@
   top: calc(var(--blackjack-card-stagger-y) + var(--blackjack-card-stagger-y));
 }
 
-.blackjack-card--future {
-  visibility: hidden;
-}
-
-.blackjack-card--dealt {
-  animation: blackjack-card-deal 240ms ease-out both;
-}
-
 .blackjack-hand__total {
   min-height: 1em;
 }
 
-@keyframes blackjack-card-deal {
-  from {
-    opacity: 0;
-    transform: translateY(-0.75rem);
-  }
-  to {
+@keyframes blackjack-active-indicator-blink {
+  0%,
+  49.999% {
     opacity: 1;
-    transform: translateY(0);
+  }
+  50%,
+  100% {
+    opacity: 0;
   }
 }

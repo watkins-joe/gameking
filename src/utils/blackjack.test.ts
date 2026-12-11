@@ -4,8 +4,10 @@ import {
   canSplitBlackjackHand,
   dealBlackjackOpeningHands,
   dealBlackjackTestHands,
+  getBlackjackHandPayoutCredits,
   getBlackjackHandValue,
   isNaturalBlackjack,
+  shouldDealerHit,
 } from "./blackjack";
 
 function card(suit: number, rank: number): number {
@@ -70,6 +72,44 @@ describe("Blackjack hand utilities", () => {
     expect(canDoubleBlackjackHand([card(0, 6), card(1, 5)], true)).toBe(true);
     expect(canDoubleBlackjackHand([card(0, 14), card(1, 9)], false)).toBe(false);
     expect(canDoubleBlackjackHand([card(0, 8), card(1, 4)], false)).toBe(false);
+  });
+
+  it("makes the dealer stand on soft 17 and hit below 17", () => {
+    expect(shouldDealerHit([card(0, 14), card(1, 6)])).toBe(false);
+    expect(shouldDealerHit([card(0, 10), card(1, 6)])).toBe(true);
+  });
+
+  it("settles Blackjack wins, pushes, and losses in returned credits", () => {
+    const natural = [card(0, 14), card(1, 10)];
+    const dealerNatural = [card(2, 14), card(3, 10)];
+
+    expect(
+      getBlackjackHandPayoutCredits(
+        natural,
+        [card(0, 10), card(1, 7)],
+        2,
+        false,
+      ),
+    ).toBe(4);
+    expect(
+      getBlackjackHandPayoutCredits(natural, dealerNatural, 2, false),
+    ).toBe(2);
+    expect(
+      getBlackjackHandPayoutCredits(
+        [card(0, 10), card(1, 9)],
+        [card(2, 10), card(3, 9)],
+        2,
+        false,
+      ),
+    ).toBe(2);
+    expect(
+      getBlackjackHandPayoutCredits(
+        [card(0, 10), card(1, 8)],
+        [card(2, 10), card(3, 9)],
+        2,
+        false,
+      ),
+    ).toBe(0);
   });
 
   it("rejects invalid and duplicate card IDs", () => {

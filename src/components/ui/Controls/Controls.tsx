@@ -14,6 +14,12 @@ export interface PrimaryControlAction {
   onActivate: () => void;
 }
 
+export interface ControlButtonAction {
+  label: string;
+  disabled: boolean;
+  onActivate: () => void;
+}
+
 interface ControlsProps {
   currentBet: BetAmount;
   denomination: Denomination;
@@ -23,6 +29,9 @@ interface ControlsProps {
   isResetConfirmationActive: boolean;
   gameName: string;
   primaryAction: PrimaryControlAction;
+  betUpAction?: ControlButtonAction;
+  menuAction?: ControlButtonAction;
+  betMaxAction?: ControlButtonAction;
   onBetChange: (bet: BetAmount) => void;
   onBetMax: (bet: BetAmount) => void;
   onResetBalance: () => void;
@@ -40,6 +49,9 @@ function Controls({
   isResetConfirmationActive,
   gameName,
   primaryAction,
+  betUpAction,
+  menuAction,
+  betMaxAction,
   onBetChange,
   onBetMax,
   onDenomClick,
@@ -49,27 +61,41 @@ function Controls({
 }: ControlsProps) {
   const currentBetIndex = BETTING_OPTIONS.indexOf(currentBet);
   const canChangeBet = !isRoundActive;
+  const betUpControl: ControlButtonAction = betUpAction ?? {
+    label: "BET UP",
+    disabled: !canChangeBet,
+    onActivate: () => {
+      const nextBet = BETTING_OPTIONS[currentBetIndex + 1];
+      onBetChange(nextBet ?? 1);
+    },
+  };
+  const menuControl: ControlButtonAction = menuAction ?? {
+    label: " MENU",
+    disabled: !canChangeBet,
+    onActivate: onMenuClick,
+  };
+  const betMaxControl: ControlButtonAction = betMaxAction ?? {
+    label: "BET MAX",
+    disabled: !canChangeBet || !canBetMax,
+    onActivate: () => {
+      const maxBet = BETTING_OPTIONS[BETTING_OPTIONS.length - 1];
+      onBetMax(maxBet);
+    },
+  };
 
   return (
     <>
       <div className="controls--container">
         <div className="controls--column">
           <Button
-            disabled={!canChangeBet}
-            text="BET UP"
-            onButtonClick={() => {
-              const nextBet = BETTING_OPTIONS[currentBetIndex + 1];
-              if (nextBet === undefined) {
-                onBetChange(1);
-              } else {
-                onBetChange(nextBet);
-              }
-            }}
+            disabled={betUpControl.disabled}
+            text={betUpControl.label}
+            onButtonClick={betUpControl.onActivate}
           />
           <Button
-            disabled={isRoundActive}
-            text=" MENU"
-            onButtonClick={onMenuClick}
+            disabled={menuControl.disabled || isBetting}
+            text={menuControl.label}
+            onButtonClick={menuControl.onActivate}
           />
         </div>
         <div className="controls--column">
@@ -90,12 +116,9 @@ function Controls({
         </div>
         <div className="controls--column">
           <Button
-            disabled={!canChangeBet || !canBetMax}
-            text="BET MAX"
-            onButtonClick={() => {
-              const maxBet = BETTING_OPTIONS[BETTING_OPTIONS.length - 1];
-              onBetMax(maxBet);
-            }}
+            disabled={betMaxControl.disabled}
+            text={betMaxControl.label}
+            onButtonClick={betMaxControl.onActivate}
           />
           <Button
             disabled={isBetting || primaryAction.disabled}

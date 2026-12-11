@@ -50,8 +50,15 @@ import {
   getPickPairsFinalCardIds,
 } from "../../../utils/pickPairs";
 import {
+  canDoubleBlackjackHand,
+  canSplitBlackjackHand,
   dealBlackjackOpeningHands,
   dealBlackjackTestHands,
+  getBlackjackHandPayoutCredits,
+  getBlackjackHandValue,
+  isNaturalBlackjack,
+  shouldDealerHit,
+  type BlackjackPlayerHand,
 } from "../../../utils/blackjack";
 import { getInitialHandResult } from "../../../utils/initialHandResult";
 import {
@@ -113,6 +120,34 @@ interface HandTrace {
   payoutCredits: number;
 }
 
+type BlackjackRoundPhase = "idle" | "playing" | "dealer-turn";
+
+interface BlackjackRoundState {
+  phase: BlackjackRoundPhase;
+  deck: number[];
+  dealerCardIds: number[];
+  dealerHoleCardHidden: boolean;
+  playerHands: BlackjackPlayerHand[];
+  activeHandIndex: number;
+}
+
+interface BlackjackCardReveal {
+  cardId: number;
+  isDealer: boolean;
+  playerHandIndex?: number;
+}
+
+function createEmptyBlackjackRound(): BlackjackRoundState {
+  return {
+    phase: "idle",
+    deck: [],
+    dealerCardIds: [],
+    dealerHoleCardHidden: false,
+    playerHands: [],
+    activeHandIndex: 0,
+  };
+}
+
 const COUNT_UP_TIERS = [
   { upTo: 100, creditsPerSecond: 16 },
   { upTo: 500, creditsPerSecond: 40 }, // placeholder
@@ -157,12 +192,10 @@ function Main() {
   const [handTrace, setHandTrace] = useState<HandTrace | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [isBetting, setIsBetting] = useState(false);
-  const [blackjackDealerCardIds, setBlackjackDealerCardIds] = useState<
-    number[]
-  >([]);
-  const [blackjackPlayerCardIds, setBlackjackPlayerCardIds] = useState<
-    number[]
-  >([]);
+  const [blackjackRound, setBlackjackRound] = useState(
+    createEmptyBlackjackRound,
+  );
+  const [isBlackjackDrawing, setIsBlackjackDrawing] = useState(false);
   const [activeModal, setActiveModal] = useState<
     "denomination" | "game-selection" | "gamekingmenu" | "volume" | null
   >(null);
@@ -177,6 +210,7 @@ function Main() {
     BETTING_OPTIONS[DEFAULT_BETTING_INDEX],
   );
   const dealTimeoutRef = useRef<number | null>(null);
+  const blackjackTimeoutRef = useRef<number | null>(null);
   const payoutAnimationFrameRef = useRef<number | null>(null);
   const resetConfirmationTimeoutRef = useRef<number | null>(null);
   const [isResetConfirmationActive, setIsResetConfirmationActive] =
@@ -185,6 +219,10 @@ function Main() {
   const [isPlayCreditsVisible, setIsPlayCreditsVisible] = useState(false);
 
   const denominationValueCents = DENOMINATIONS[denomination].valueCents;
+  const displayBalanceRef = useRef(displayBalanceCents);
+  useEffect(() => {
+    displayBalanceRef.current = displayBalanceCents;
+  }, [displayBalanceCents]);
   const isBlackjackSelected = selectedGameId === BLACKJACK_GAME_ID;
   const selectedGame = GAMES[
     isBlackjackSelected ? DEFAULT_GAME_ID : selectedGameId
@@ -210,6 +248,9 @@ function Main() {
     () => () => {
       if (dealTimeoutRef.current !== null) {
         window.clearTimeout(dealTimeoutRef.current);
+      }
+      if (blackjackTimeoutRef.current !== null) {
+        window.clearTimeout(blackjackTimeoutRef.current);
       }
       if (payoutAnimationFrameRef.current !== null) {
         cancelAnimationFrame(payoutAnimationFrameRef.current);
@@ -273,11 +314,16 @@ function Main() {
   function changeBet(amount: BetAmount) {
     if (
       gameState !== GAME_STATES.Game_Over ||
+      isRoundActive ||
       isDrawing ||
       isBetting ||
       isCountingPayout
     ) {
       return;
+    }
+    if (isBlackjackSelected && currentBet !== amount) {
+      setBlackjackRound(createEmptyBlackjackRound());
+      dispatch(setWinCredits(0));
     }
     dispatch(setCurrentBet(amount));
     setActiveBetColumn(amount);
@@ -460,14 +506,476 @@ function Main() {
       return;
     }
 
+    soundManager.unlock();
     const shuffledDeck = shuffle(CARDS);
-    const deal =
-      debugMode === "blackjack-max-hand"
-        ? dealBlackjackTestHands(shuffledDeck)
-        : dealBlackjackOpeningHands(shuffledDeck);
-    setBlackjackDealerCardIds(deal.dealerCardIds);
-    setBlackjackPlayerCardIds(deal.playerCardIds);
     setIsPlayCreditsVisible(false);
+
+    if (debugMode === "blackjack-max-hand") {
+      const testDeal = dealBlackjackTestHands(shuffledDeck);
+      const emptyRound: BlackjackRoundState = {
+        ...createEmptyBlackjackRound(),
+        dealerHoleCardHidden: true,
+        playerHands: [
+          {
+            cardIds: [],
+            wagerCredits: currentBet,
+            wasSplit: false,
+            splitAces: false,
+            isFinished: true,
+          },
+        ],
+      };
+      const emptyPlayerHand = emptyRound.playerHands[0];
+      if (emptyPlayerHand === undefined) {
+        throw new Error("A Blackjack test deal requires a player hand.");
+      }
+      const completedRound: BlackjackRoundState = {
+        ...emptyRound,
+        dealerCardIds: testDeal.dealerCardIds,
+        playerHands: [
+          { ...emptyPlayerHand, cardIds: testDeal.playerCardIds },
+        ],
+      };
+      const reveals: BlackjackCardReveal[] = [];
+      for (let index = 0; index < testDeal.playerCardIds.length; index += 1) {
+        const playerCard = testDeal.playerCardIds[index];
+        const dealerCard = testDeal.dealerCardIds[index];
+        if (playerCard === undefined || dealerCard === undefined) {
+          throw new RangeError("A full Blackjack test deal requires 22 cards.");
+        }
+        reveals.push(
+          { cardId: playerCard, isDealer: false, playerHandIndex: 0 },
+          { cardId: dealerCard, isDealer: true },
+        );
+      }
+
+      setBlackjackRound(emptyRound);
+      revealBlackjackCards(reveals, () => {
+        setBlackjackRound(completedRound);
+      });
+      return;
+    }
+
+    const deal = dealBlackjackOpeningHands(shuffledDeck);
+    const startingRound: BlackjackRoundState = {
+      phase: "playing",
+      deck: shuffledDeck.slice(4),
+      dealerCardIds: [],
+      dealerHoleCardHidden: true,
+      playerHands: [
+        {
+          cardIds: [],
+          wagerCredits: currentBet,
+          wasSplit: false,
+          splitAces: false,
+          isFinished: false,
+        },
+      ],
+      activeHandIndex: 0,
+    };
+    const startingPlayerHand = startingRound.playerHands[0];
+    if (startingPlayerHand === undefined) {
+      throw new Error("A Blackjack deal requires a player hand.");
+    }
+    const dealtRound: BlackjackRoundState = {
+      ...startingRound,
+      dealerCardIds: deal.dealerCardIds,
+      playerHands: [
+        { ...startingPlayerHand, cardIds: deal.playerCardIds },
+      ],
+    };
+    const wagerCostCents = currentBet * denominationValueCents;
+    dispatch(adjustBalanceCents(-wagerCostCents));
+    const balanceAfterWager = displayBalanceRef.current - wagerCostCents;
+    displayBalanceRef.current = balanceAfterWager;
+    dispatch(setDisplayBalanceCents(balanceAfterWager));
+    dispatch(setWinCredits(0));
+    setBlackjackRound(startingRound);
+
+    revealBlackjackCards(
+      [
+        {
+          cardId: deal.playerCardIds[0],
+          isDealer: false,
+          playerHandIndex: 0,
+        },
+        { cardId: deal.dealerCardIds[0], isDealer: true },
+        {
+          cardId: deal.playerCardIds[1],
+          isDealer: false,
+          playerHandIndex: 0,
+        },
+        { cardId: deal.dealerCardIds[1], isDealer: true },
+      ],
+      () => {
+        const dealtPlayerHand = dealtRound.playerHands[0];
+        if (dealtPlayerHand === undefined) {
+          throw new Error("The initial Blackjack hand was not created.");
+        }
+        const dealerHasBlackjack = isNaturalBlackjack(
+          dealtRound.dealerCardIds,
+          false,
+        );
+        const playerHasBlackjack = isNaturalBlackjack(
+          dealtPlayerHand.cardIds,
+          false,
+        );
+        if (dealerHasBlackjack || playerHasBlackjack) {
+          finishBlackjackRound({
+            ...dealtRound,
+            dealerHoleCardHidden: false,
+          });
+        } else {
+          setBlackjackRound(dealtRound);
+        }
+      },
+    );
+  }
+
+  function revealBlackjackCards(
+    reveals: readonly BlackjackCardReveal[],
+    onComplete: () => void,
+  ) {
+    setIsBlackjackDrawing(true);
+    let revealIndex = 0;
+    const revealNext = () => {
+      const reveal = reveals[revealIndex];
+      if (reveal === undefined) {
+        blackjackTimeoutRef.current = null;
+        setIsBlackjackDrawing(false);
+        onComplete();
+        return;
+      }
+
+      soundManager.play("drawCard");
+      setBlackjackRound((round) => {
+        if (reveal.isDealer) {
+          return {
+            ...round,
+            dealerCardIds: [...round.dealerCardIds, reveal.cardId],
+          };
+        }
+        if (reveal.playerHandIndex === undefined) return round;
+
+        const hand = round.playerHands[reveal.playerHandIndex];
+        if (hand === undefined) {
+          console.error("Cannot deal to a missing Blackjack hand.");
+          return round;
+        }
+
+        return {
+          ...round,
+          playerHands: round.playerHands.map((playerHand, index) =>
+            index === reveal.playerHandIndex
+              ? { ...playerHand, cardIds: [...playerHand.cardIds, reveal.cardId] }
+              : playerHand,
+          ),
+        };
+      });
+      revealIndex += 1;
+      blackjackTimeoutRef.current = window.setTimeout(
+        revealNext,
+        DEAL_CARD_DELAY_MS,
+      );
+    };
+
+    revealNext();
+  }
+
+  function finishBlackjackRound(round: BlackjackRoundState) {
+    const payoutCredits = round.playerHands.reduce(
+      (total, hand) =>
+        total +
+        getBlackjackHandPayoutCredits(
+          hand.cardIds,
+          round.dealerCardIds,
+          hand.wagerCredits,
+          hand.wasSplit,
+        ),
+      0,
+    );
+    const payoutCents = payoutCredits * denominationValueCents;
+    if (payoutCents > 0) {
+      dispatch(adjustBalanceCents(payoutCents));
+      const balanceAfterPayout = displayBalanceRef.current + payoutCents;
+      displayBalanceRef.current = balanceAfterPayout;
+      dispatch(setDisplayBalanceCents(balanceAfterPayout));
+    }
+    dispatch(setWinCredits(payoutCredits));
+    setBlackjackRound({
+      ...round,
+      phase: "idle",
+      dealerHoleCardHidden: false,
+      activeHandIndex: 0,
+    });
+  }
+
+  function startBlackjackDealerTurn(round: BlackjackRoundState) {
+    const deck = [...round.deck];
+    const dealerCardIds = [...round.dealerCardIds];
+    const reveals: BlackjackCardReveal[] = [];
+    const allPlayerHandsBusted = round.playerHands.every(
+      (hand) => getBlackjackHandValue(hand.cardIds).isBust,
+    );
+
+    if (!allPlayerHandsBusted) {
+      while (shouldDealerHit(dealerCardIds)) {
+        const cardId = deck.shift();
+        if (cardId === undefined) {
+          console.error("The Blackjack deck ran out before the dealer stood.");
+          break;
+        }
+        dealerCardIds.push(cardId);
+        reveals.push({ cardId, isDealer: true });
+      }
+    }
+
+    const dealerRound: BlackjackRoundState = {
+      ...round,
+      phase: "dealer-turn",
+      deck,
+      dealerCardIds,
+      dealerHoleCardHidden: false,
+    };
+    setBlackjackRound(dealerRound);
+    if (reveals.length === 0) {
+      finishBlackjackRound(dealerRound);
+      return;
+    }
+    revealBlackjackCards(reveals, () => finishBlackjackRound(dealerRound));
+  }
+
+  function advanceBlackjackHand(
+    round: BlackjackRoundState,
+    playerHands: BlackjackPlayerHand[],
+    finishedHandIndex: number,
+  ) {
+    const nextHandIndex = playerHands.findIndex(
+      (hand, index) => index > finishedHandIndex && !hand.isFinished,
+    );
+    if (nextHandIndex === -1) {
+      startBlackjackDealerTurn({ ...round, playerHands });
+      return;
+    }
+    setBlackjackRound({
+      ...round,
+      playerHands,
+      activeHandIndex: nextHandIndex,
+    });
+  }
+
+  function handleBlackjackHit() {
+    const round = blackjackRound;
+    const activeHand = round.playerHands[round.activeHandIndex];
+    if (
+      round.phase !== "playing" ||
+      isBlackjackDrawing ||
+      activeHand === undefined
+    ) {
+      return;
+    }
+
+    const cardId = round.deck[0];
+    if (cardId === undefined) {
+      console.error("The Blackjack deck ran out during the player turn.");
+      return;
+    }
+    const roundAfterDraw = { ...round, deck: round.deck.slice(1) };
+    setBlackjackRound(roundAfterDraw);
+    revealBlackjackCards(
+      [{ cardId, isDealer: false, playerHandIndex: round.activeHandIndex }],
+      () => {
+        const cardIds = [...activeHand.cardIds, cardId];
+        const handValue = getBlackjackHandValue(cardIds);
+        const updatedHand = {
+          ...activeHand,
+          cardIds,
+          isFinished: handValue.isBust || handValue.total === 21,
+        };
+        const playerHands = round.playerHands.map((hand, index) =>
+          index === round.activeHandIndex ? updatedHand : hand,
+        );
+        const updatedRound = { ...roundAfterDraw, playerHands };
+        if (updatedHand.isFinished) {
+          advanceBlackjackHand(updatedRound, playerHands, round.activeHandIndex);
+        } else {
+          setBlackjackRound(updatedRound);
+        }
+      },
+    );
+  }
+
+  function handleBlackjackStand() {
+    const round = blackjackRound;
+    const activeHand = round.playerHands[round.activeHandIndex];
+    if (
+      round.phase !== "playing" ||
+      isBlackjackDrawing ||
+      activeHand === undefined
+    ) {
+      return;
+    }
+
+    const playerHands = round.playerHands.map((hand, index) =>
+      index === round.activeHandIndex ? { ...hand, isFinished: true } : hand,
+    );
+    advanceBlackjackHand(round, playerHands, round.activeHandIndex);
+  }
+
+  function handleBlackjackDouble() {
+    const round = blackjackRound;
+    const activeHand = round.playerHands[round.activeHandIndex];
+    if (
+      round.phase !== "playing" ||
+      isBlackjackDrawing ||
+      activeHand === undefined ||
+      !canDoubleBlackjackHand(activeHand.cardIds, activeHand.wasSplit) ||
+      balanceCents < activeHand.wagerCredits * denominationValueCents
+    ) {
+      return;
+    }
+
+    const cardId = round.deck[0];
+    if (cardId === undefined) {
+      console.error("The Blackjack deck ran out during a double.");
+      return;
+    }
+    const addedWagerCents = activeHand.wagerCredits * denominationValueCents;
+    dispatch(adjustBalanceCents(-addedWagerCents));
+    const balanceAfterWager = displayBalanceRef.current - addedWagerCents;
+    displayBalanceRef.current = balanceAfterWager;
+    dispatch(setDisplayBalanceCents(balanceAfterWager));
+    const doubledHand = {
+      ...activeHand,
+      wagerCredits: activeHand.wagerCredits * 2,
+      isFinished: true,
+    };
+    const playerHands = round.playerHands.map((hand, index) =>
+      index === round.activeHandIndex ? doubledHand : hand,
+    );
+    const roundAfterDouble = {
+      ...round,
+      deck: round.deck.slice(1),
+      playerHands,
+    };
+    setBlackjackRound(roundAfterDouble);
+    revealBlackjackCards(
+      [{ cardId, isDealer: false, playerHandIndex: round.activeHandIndex }],
+      () => {
+        const updatedHand = {
+          ...doubledHand,
+          cardIds: [...activeHand.cardIds, cardId],
+        };
+        const updatedHands = playerHands.map((hand, index) =>
+          index === round.activeHandIndex ? updatedHand : hand,
+        );
+        advanceBlackjackHand(
+          { ...roundAfterDouble, playerHands: updatedHands },
+          updatedHands,
+          round.activeHandIndex,
+        );
+      },
+    );
+  }
+
+  function handleBlackjackSplit() {
+    const round = blackjackRound;
+    const activeHand = round.playerHands[round.activeHandIndex];
+    if (
+      round.phase !== "playing" ||
+      isBlackjackDrawing ||
+      activeHand === undefined ||
+      !canSplitBlackjackHand(
+        activeHand.cardIds,
+        round.playerHands.length,
+        activeHand.wasSplit,
+      ) ||
+      balanceCents < activeHand.wagerCredits * denominationValueCents
+    ) {
+      return;
+    }
+
+    const [firstCardId, secondCardId] = activeHand.cardIds;
+    const firstDraw = round.deck[0];
+    const secondDraw = round.deck[1];
+    if (
+      firstCardId === undefined ||
+      secondCardId === undefined ||
+      firstDraw === undefined ||
+      secondDraw === undefined
+    ) {
+      console.error("The Blackjack deck ran out during a split.");
+      return;
+    }
+
+    const addedWagerCents = activeHand.wagerCredits * denominationValueCents;
+    dispatch(adjustBalanceCents(-addedWagerCents));
+    const balanceAfterWager = displayBalanceRef.current - addedWagerCents;
+    displayBalanceRef.current = balanceAfterWager;
+    dispatch(setDisplayBalanceCents(balanceAfterWager));
+    const splitAces =
+      getBlackjackHandValue([firstCardId]).total === 11 &&
+      getBlackjackHandValue([secondCardId]).total === 11;
+    const playerHands: BlackjackPlayerHand[] = [
+      {
+        ...activeHand,
+        cardIds: [firstCardId],
+        wasSplit: true,
+        splitAces,
+        isFinished: false,
+      },
+      {
+        ...activeHand,
+        cardIds: [secondCardId],
+        wasSplit: true,
+        splitAces,
+        isFinished: false,
+      },
+    ];
+    const roundAfterSplit = {
+      ...round,
+      deck: round.deck.slice(2),
+      playerHands,
+      activeHandIndex: 0,
+    };
+    setBlackjackRound(roundAfterSplit);
+    revealBlackjackCards(
+      [
+        { cardId: firstDraw, isDealer: false, playerHandIndex: 0 },
+        { cardId: secondDraw, isDealer: false, playerHandIndex: 1 },
+      ],
+      () => {
+        const completedHands = playerHands.map((hand, index) => {
+          const firstCardId = hand.cardIds[0];
+          if (firstCardId === undefined) {
+            throw new Error("A split Blackjack hand must contain a card.");
+          }
+          const cardIds = [firstCardId, index === 0 ? firstDraw : secondDraw];
+          const handValue = getBlackjackHandValue(cardIds);
+          return {
+            ...hand,
+            cardIds,
+            isFinished:
+              hand.splitAces || handValue.isBust || handValue.total === 21,
+          };
+        });
+        const nextHandIndex = completedHands.findIndex(
+          (hand) => !hand.isFinished,
+        );
+        if (nextHandIndex === -1) {
+          startBlackjackDealerTurn({
+            ...roundAfterSplit,
+            playerHands: completedHands,
+          });
+        } else {
+          setBlackjackRound({
+            ...roundAfterSplit,
+            playerHands: completedHands,
+            activeHandIndex: nextHandIndex,
+          });
+        }
+      },
+    );
   }
 
   function handleDeal(
@@ -762,8 +1270,6 @@ function Main() {
     setIsGameKingVolumeModalOpen(false);
     setIsPlayCreditsVisible(false);
     dispatch(setSelectedGameId(gameId));
-    setBlackjackDealerCardIds([]);
-    setBlackjackPlayerCardIds([]);
     dispatch(setHandResult(null));
     dispatch(setPickPairsRound(null));
     setHandTrace(null);
@@ -779,7 +1285,11 @@ function Main() {
     dispatch(setDenomination(nextDenomination));
   }
 
+  const isBlackjackRoundActive =
+    isBlackjackSelected &&
+    (blackjackRound.phase !== "idle" || isBlackjackDrawing);
   const isRoundActive =
+    isBlackjackRoundActive ||
     gameState === GAME_STATES.Awaiting_Holds ||
     gameState === GAME_STATES.Awaiting_Stack_Selection ||
     isDrawing ||
@@ -808,20 +1318,101 @@ function Main() {
     return () => window.clearTimeout(timeoutId);
   }, [gameState, isRoundActive]);
 
+  const activeBlackjackHand =
+    blackjackRound.playerHands[blackjackRound.activeHandIndex];
+  const canBlackjackSplit =
+    isBlackjackSelected &&
+    blackjackRound.phase === "playing" &&
+    !isBlackjackDrawing &&
+    activeBlackjackHand !== undefined &&
+    canSplitBlackjackHand(
+      activeBlackjackHand.cardIds,
+      blackjackRound.playerHands.length,
+      activeBlackjackHand.wasSplit,
+    ) &&
+    balanceCents >=
+      activeBlackjackHand.wagerCredits * denominationValueCents;
+  const canBlackjackDouble =
+    isBlackjackSelected &&
+    blackjackRound.phase === "playing" &&
+    !isBlackjackDrawing &&
+    activeBlackjackHand !== undefined &&
+    canDoubleBlackjackHand(
+      activeBlackjackHand.cardIds,
+      activeBlackjackHand.wasSplit,
+    ) &&
+    balanceCents >=
+      activeBlackjackHand.wagerCredits * denominationValueCents;
+  const blackjackBetUpAction = isBlackjackSelected
+    ? {
+        label: blackjackRound.phase === "idle" ? "BET UP" : "SPLIT",
+        disabled:
+          blackjackRound.phase === "idle"
+            ? isRoundActive || isBetting
+            : !canBlackjackSplit,
+        onActivate:
+          blackjackRound.phase === "playing"
+            ? handleBlackjackSplit
+            : () => {
+                const nextBet = BETTING_OPTIONS[
+                  BETTING_OPTIONS.indexOf(currentBet) + 1
+                ];
+                changeBet(nextBet ?? 1);
+              },
+      }
+    : undefined;
+  const blackjackMenuAction = isBlackjackSelected
+    ? {
+        label: blackjackRound.phase === "idle" ? "MENU" : "STAND",
+        disabled:
+          blackjackRound.phase === "playing"
+            ? isBlackjackDrawing
+            : blackjackRound.phase === "dealer-turn" || isBlackjackDrawing,
+        onActivate:
+          blackjackRound.phase === "playing"
+            ? handleBlackjackStand
+            : handleGameMenuClick,
+      }
+    : undefined;
+  const blackjackBetMaxAction = isBlackjackSelected
+    ? {
+        label: blackjackRound.phase === "idle" ? "BET MAX" : "DOUBLE",
+        disabled:
+          blackjackRound.phase === "idle"
+            ? isRoundActive || !canAffordMaxBet
+            : !canBlackjackDouble,
+        onActivate:
+          blackjackRound.phase === "playing"
+            ? handleBlackjackDouble
+            : () => changeBet(maxBet),
+      }
+    : undefined;
   const canDraw =
     !isBlackjackSelected && gameState === GAME_STATES.Awaiting_Holds;
   const primaryAction: PrimaryControlAction = {
-    label: canDraw ? "DRAW" : "DEAL",
+    label: isBlackjackSelected
+      ? blackjackRound.phase === "playing"
+        ? "HIT"
+        : "DEAL"
+      : canDraw
+        ? "DRAW"
+        : "DEAL",
     disabled:
       isBlackjackSelected
-        ? !canAffordBet || isRoundActive
+        ? blackjackRound.phase === "playing"
+          ? isBlackjackDrawing
+          : blackjackRound.phase === "dealer-turn" ||
+            isRoundActive ||
+            !canAffordBet
         : isDrawing || (canDraw ? false : !canAffordBet || isRoundActive),
     isFlashing:
       !isRoundActive &&
       (isBlackjackSelected || !canDraw) &&
       canAffordBet,
     onActivate: isBlackjackSelected
-      ? handleBlackjackDeal
+      ? blackjackRound.phase === "playing"
+        ? handleBlackjackHit
+        : handleBlackjackDeal
       : canDraw
         ? handleDraw
         : () => handleDeal(),
@@ -871,8 +1462,14 @@ function Main() {
       gameArea={
         isBlackjackSelected ? (
           <BlackjackTable
-            dealerCardIds={blackjackDealerCardIds}
-            playerCardIds={blackjackPlayerCardIds}
+            dealerCardIds={blackjackRound.dealerCardIds}
+            dealerHoleCardHidden={blackjackRound.dealerHoleCardHidden}
+            activePlayerHandIndex={
+              blackjackRound.phase === "playing"
+                ? blackjackRound.activeHandIndex
+                : null
+            }
+            playerHands={blackjackRound.playerHands}
           />
         ) : (
           <>
@@ -988,6 +1585,9 @@ function Main() {
           isResetConfirmationActive={isResetConfirmationActive}
           gameName={isBlackjackSelected ? "BLACKJACK" : selectedGame.name}
           primaryAction={primaryAction}
+          betUpAction={blackjackBetUpAction}
+          menuAction={blackjackMenuAction}
+          betMaxAction={blackjackBetMaxAction}
           onBetChange={changeBet}
           onBetMax={(maxBet) => {
             changeBet(maxBet);
