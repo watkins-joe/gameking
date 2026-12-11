@@ -63,6 +63,11 @@ import {
 } from "../../../utils/blackjack";
 import { getInitialHandResult } from "../../../utils/initialHandResult";
 import {
+  recordGameHandStarted,
+  recordGamePayout,
+  recordGameWager,
+} from "../../../utils/gameStatsStorage";
+import {
   FOUR_DEUCES_DEBUG_HAND,
   FOUR_OF_A_KIND_DEBUG_HAND,
   parseDebugHand,
@@ -488,10 +493,35 @@ function Main() {
     recordHandTrace(phase, cards, game, result);
     const payoutCents = (result?.payoutCredits ?? 0) * denominationValueCents;
 
+    trackGamePayout(game.id, payoutCents);
     dispatch(setHandResult(result));
     dispatch(adjustBalanceCents(payoutCents));
     dispatch(setGameState(GAME_STATES.Game_Over));
     countUpPayout(result?.payoutCredits ?? 0, payoutCents);
+  }
+
+  function trackGameHandStarted(gameId: SelectedGameId, wageredCents: number) {
+    try {
+      recordGameHandStarted(window.localStorage, gameId, wageredCents);
+    } catch (error) {
+      console.error("Unable to record the started game hand.", error);
+    }
+  }
+
+  function trackGameWager(gameId: SelectedGameId, wageredCents: number) {
+    try {
+      recordGameWager(window.localStorage, gameId, wageredCents);
+    } catch (error) {
+      console.error("Unable to record the game wager.", error);
+    }
+  }
+
+  function trackGamePayout(gameId: SelectedGameId, paidOutCents: number) {
+    try {
+      recordGamePayout(window.localStorage, gameId, paidOutCents);
+    } catch (error) {
+      console.error("Unable to record the game payout.", error);
+    }
   }
 
   function countUpPayout(payoutCredits: number, payoutCents: number) {
@@ -651,6 +681,7 @@ function Main() {
         { ...startingPlayerHand, cardIds: deal.playerCardIds },
       ],
     };
+    trackGameHandStarted(BLACKJACK_GAME_ID, wagerCostCents);
     dispatch(adjustBalanceCents(-wagerCostCents));
     const balanceAfterWager = displayBalanceRef.current - wagerCostCents;
     displayBalanceRef.current = balanceAfterWager;
@@ -761,6 +792,7 @@ function Main() {
       0,
     );
     const payoutCents = payoutCredits * denominationValueCents;
+    trackGamePayout(BLACKJACK_GAME_ID, payoutCents);
     if (payoutCents > 0) {
       dispatch(adjustBalanceCents(payoutCents));
     }
@@ -910,6 +942,7 @@ function Main() {
       return;
     }
     const addedWagerCents = activeHand.wagerCredits * denominationValueCents;
+    trackGameWager(BLACKJACK_GAME_ID, addedWagerCents);
     dispatch(adjustBalanceCents(-addedWagerCents));
     const balanceAfterWager = displayBalanceRef.current - addedWagerCents;
     displayBalanceRef.current = balanceAfterWager;
@@ -978,6 +1011,7 @@ function Main() {
     }
 
     const addedWagerCents = activeHand.wagerCredits * denominationValueCents;
+    trackGameWager(BLACKJACK_GAME_ID, addedWagerCents);
     dispatch(adjustBalanceCents(-addedWagerCents));
     const balanceAfterWager = displayBalanceRef.current - addedWagerCents;
     displayBalanceRef.current = balanceAfterWager;
@@ -1091,6 +1125,7 @@ function Main() {
 
     const remainingBalanceCents = balanceCents - wagerCostCents;
 
+    trackGameHandStarted(selectedGame.id, wagerCostCents);
     dispatch(adjustBalanceCents(-wagerCostCents));
 
     if (remainingBalanceCents === 0) {
