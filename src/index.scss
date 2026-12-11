@@ -48,9 +48,18 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "Zurich";
+  src: url("/fonts/Zurich%20Black%20Extended%20Regular.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --font-casino: "CasinoDisplay", Impact, sans-serif;
   --font-paytable: "Eurostile Black", Impact, sans-serif;
+  --font-zurich: "Zurich", sans-serif;
 }
 
 * {

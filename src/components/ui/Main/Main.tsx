@@ -49,6 +49,10 @@ import {
   createPickPairsRound,
   getPickPairsFinalCardIds,
 } from "../../../utils/pickPairs";
+import {
+  dealBlackjackOpeningHands,
+  dealBlackjackTestHands,
+} from "../../../utils/blackjack";
 import { getInitialHandResult } from "../../../utils/initialHandResult";
 import {
   FOUR_DEUCES_DEBUG_HAND,
@@ -153,6 +157,12 @@ function Main() {
   const [handTrace, setHandTrace] = useState<HandTrace | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [isBetting, setIsBetting] = useState(false);
+  const [blackjackDealerCardIds, setBlackjackDealerCardIds] = useState<
+    number[]
+  >([]);
+  const [blackjackPlayerCardIds, setBlackjackPlayerCardIds] = useState<
+    number[]
+  >([]);
   const [activeModal, setActiveModal] = useState<
     "denomination" | "game-selection" | "gamekingmenu" | "volume" | null
   >(null);
@@ -438,6 +448,26 @@ function Main() {
     };
 
     payoutAnimationFrameRef.current = requestAnimationFrame(countUp);
+  }
+
+  function handleBlackjackDeal() {
+    if (
+      !isBlackjackSelected ||
+      isRoundActive ||
+      isBetting ||
+      !canAffordBet
+    ) {
+      return;
+    }
+
+    const shuffledDeck = shuffle(CARDS);
+    const deal =
+      debugMode === "blackjack-max-hand"
+        ? dealBlackjackTestHands(shuffledDeck)
+        : dealBlackjackOpeningHands(shuffledDeck);
+    setBlackjackDealerCardIds(deal.dealerCardIds);
+    setBlackjackPlayerCardIds(deal.playerCardIds);
+    setIsPlayCreditsVisible(false);
   }
 
   function handleDeal(
@@ -732,6 +762,8 @@ function Main() {
     setIsGameKingVolumeModalOpen(false);
     setIsPlayCreditsVisible(false);
     dispatch(setSelectedGameId(gameId));
+    setBlackjackDealerCardIds([]);
+    setBlackjackPlayerCardIds([]);
     dispatch(setHandResult(null));
     dispatch(setPickPairsRound(null));
     setHandTrace(null);
@@ -781,12 +813,18 @@ function Main() {
   const primaryAction: PrimaryControlAction = {
     label: canDraw ? "DRAW" : "DEAL",
     disabled:
-      isBlackjackSelected ||
-      isDrawing ||
-      (canDraw ? false : !canAffordBet || isRoundActive),
+      isBlackjackSelected
+        ? !canAffordBet || isRoundActive
+        : isDrawing || (canDraw ? false : !canAffordBet || isRoundActive),
     isFlashing:
-      !isBlackjackSelected && !isRoundActive && !canDraw && canAffordBet,
-    onActivate: canDraw ? handleDraw : () => handleDeal(),
+      !isRoundActive &&
+      (isBlackjackSelected || !canDraw) &&
+      canAffordBet,
+    onActivate: isBlackjackSelected
+      ? handleBlackjackDeal
+      : canDraw
+        ? handleDraw
+        : () => handleDeal(),
   };
 
   return (
@@ -832,7 +870,10 @@ function Main() {
       }
       gameArea={
         isBlackjackSelected ? (
-          <BlackjackTable />
+          <BlackjackTable
+            dealerCardIds={blackjackDealerCardIds}
+            playerCardIds={blackjackPlayerCardIds}
+          />
         ) : (
           <>
             <Paytable

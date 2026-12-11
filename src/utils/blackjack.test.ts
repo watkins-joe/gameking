@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   canDoubleBlackjackHand,
   canSplitBlackjackHand,
+  dealBlackjackOpeningHands,
+  dealBlackjackTestHands,
   getBlackjackHandValue,
   isNaturalBlackjack,
 } from "./blackjack";
@@ -11,6 +13,21 @@ function card(suit: number, rank: number): number {
 }
 
 describe("Blackjack hand utilities", () => {
+  it("deals two cards to each hand in alternating order", () => {
+    expect(dealBlackjackOpeningHands([0, 1, 2, 3])).toEqual({
+      dealerCardIds: [1, 3],
+      playerCardIds: [0, 2],
+    });
+  });
+
+  it("deals eleven alternating cards to each hand for layout testing", () => {
+    const deck = Array.from({ length: 22 }, (_, cardId) => cardId);
+    const deal = dealBlackjackTestHands(deck);
+
+    expect(deal.playerCardIds).toEqual([0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20]);
+    expect(deal.dealerCardIds).toEqual([1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21]);
+  });
+
   it("counts Aces as 11 when possible and reduces them to 1 to avoid busting", () => {
     expect(
       getBlackjackHandValue([card(0, 14), card(1, 6)]),

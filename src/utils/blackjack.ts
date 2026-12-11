@@ -6,10 +6,67 @@ const ACE_RANK = 14;
 const TEN_VALUE_RANK = 10;
 const KING_RANK = 13;
 
+export const MAX_BLACKJACK_HAND_CARD_COUNT = 11;
+
 export interface BlackjackHandValue {
   total: number;
   isSoft: boolean;
   isBust: boolean;
+}
+
+export interface BlackjackOpeningDeal {
+  dealerCardIds: [number, number];
+  playerCardIds: [number, number];
+}
+
+export function dealBlackjackOpeningHands(
+  shuffledDeck: readonly number[],
+): BlackjackOpeningDeal {
+  validateCardIds(shuffledDeck);
+  if (shuffledDeck.length < 4) {
+    throw new RangeError("A Blackjack deal requires at least four cards.");
+  }
+
+  const [playerCardA, dealerCardA, playerCardB, dealerCardB] = shuffledDeck;
+  if (
+    playerCardA === undefined ||
+    dealerCardA === undefined ||
+    playerCardB === undefined ||
+    dealerCardB === undefined
+  ) {
+    throw new RangeError("A Blackjack deal requires at least four cards.");
+  }
+
+  return {
+    dealerCardIds: [dealerCardA, dealerCardB],
+    playerCardIds: [playerCardA, playerCardB],
+  };
+}
+
+export function dealBlackjackTestHands(
+  shuffledDeck: readonly number[],
+): { dealerCardIds: number[]; playerCardIds: number[] } {
+  validateCardIds(shuffledDeck);
+  if (shuffledDeck.length < MAX_BLACKJACK_HAND_CARD_COUNT * 2) {
+    throw new RangeError(
+      "A full Blackjack test deal requires 22 cards.",
+    );
+  }
+
+  const dealerCardIds: number[] = [];
+  const playerCardIds: number[] = [];
+  for (let index = 0; index < MAX_BLACKJACK_HAND_CARD_COUNT; index += 1) {
+    const playerCard = shuffledDeck[index * 2];
+    const dealerCard = shuffledDeck[index * 2 + 1];
+    if (playerCard === undefined || dealerCard === undefined) {
+      throw new RangeError("A full Blackjack test deal requires 22 cards.");
+    }
+
+    playerCardIds.push(playerCard);
+    dealerCardIds.push(dealerCard);
+  }
+
+  return { dealerCardIds, playerCardIds };
 }
 
 export function getBlackjackHandValue(
