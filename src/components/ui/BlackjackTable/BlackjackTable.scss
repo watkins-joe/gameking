@@ -54,6 +54,26 @@
   width: var(--blackjack-card-area-width);
 }
 
+.blackjack-hand__outcome {
+  position: absolute;
+  top: var(--blackjack-card-height);
+  left: 50%;
+  z-index: 20;
+  box-sizing: border-box;
+  width: 70%;
+  padding: 0.55rem 0.25rem;
+  border: 2px solid #cff646;
+  background: #080808;
+  color: #fff;
+  font-family: var(--font-zurich);
+  font-size: clamp(0.7rem, 1.3vw, 1rem);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: center;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+
 .blackjack-hand__player-hands {
   display: flex;
   flex-wrap: wrap;
@@ -63,6 +83,11 @@
 }
 
 .blackjack-player-hand {
+  position: relative;
+  width: var(--blackjack-card-area-width);
+}
+
+.blackjack-dealer-hand {
   position: relative;
   width: var(--blackjack-card-area-width);
 }

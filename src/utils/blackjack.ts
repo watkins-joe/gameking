@@ -27,6 +27,13 @@ export interface BlackjackPlayerHand {
   isFinished: boolean;
 }
 
+export type BlackjackHandOutcome =
+  | "blackjack"
+  | "bust"
+  | "win"
+  | "push"
+  | "loss";
+
 export function dealBlackjackOpeningHands(
   shuffledDeck: readonly number[],
 ): BlackjackOpeningDeal {
@@ -65,23 +72,37 @@ export function getBlackjackHandPayoutCredits(
   wagerCredits: number,
   handWasSplit: boolean,
 ): number {
+  const outcome = getBlackjackHandOutcome(
+    playerCardIds,
+    dealerCardIds,
+    handWasSplit,
+  );
+  if (outcome === "push") return wagerCredits;
+  if (outcome === "blackjack" || outcome === "win") {
+    return wagerCredits * (1 + BLACKJACK_RULES.blackjackProfitMultiplier);
+  }
+  return 0;
+}
+
+export function getBlackjackHandOutcome(
+  playerCardIds: readonly number[],
+  dealerCardIds: readonly number[],
+  handWasSplit: boolean,
+): BlackjackHandOutcome {
   const playerValue = getBlackjackHandValue(playerCardIds);
   const dealerValue = getBlackjackHandValue(dealerCardIds);
-  if (playerValue.isBust) return 0;
+  if (playerValue.isBust) return "bust";
 
   const playerHasBlackjack = isNaturalBlackjack(
     playerCardIds,
     handWasSplit,
   );
   const dealerHasBlackjack = isNaturalBlackjack(dealerCardIds, false);
-  if (dealerHasBlackjack) {
-    return playerHasBlackjack ? wagerCredits : 0;
-  }
-  if (playerHasBlackjack || dealerValue.isBust) {
-    return wagerCredits * (1 + BLACKJACK_RULES.blackjackProfitMultiplier);
-  }
-  if (playerValue.total === dealerValue.total) return wagerCredits;
-  return playerValue.total > dealerValue.total ? wagerCredits * 2 : 0;
+  if (dealerHasBlackjack) return playerHasBlackjack ? "push" : "loss";
+  if (playerHasBlackjack) return "blackjack";
+  if (dealerValue.isBust) return "win";
+  if (playerValue.total === dealerValue.total) return "push";
+  return playerValue.total > dealerValue.total ? "win" : "loss";
 }
 
 export function dealBlackjackTestHands(

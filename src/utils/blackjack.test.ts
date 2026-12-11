@@ -4,6 +4,7 @@ import {
   canSplitBlackjackHand,
   dealBlackjackOpeningHands,
   dealBlackjackTestHands,
+  getBlackjackHandOutcome,
   getBlackjackHandPayoutCredits,
   getBlackjackHandValue,
   isNaturalBlackjack,
@@ -110,6 +111,35 @@ describe("Blackjack hand utilities", () => {
         false,
       ),
     ).toBe(0);
+  });
+
+  it("classifies Blackjack overlays, including split-hand 21 as a regular win", () => {
+    const natural = [card(0, 14), card(1, 10)];
+    const dealerNatural = [card(2, 14), card(3, 10)];
+
+    expect(
+      getBlackjackHandOutcome(natural, [card(0, 10), card(1, 7)], false),
+    ).toBe("blackjack");
+    expect(getBlackjackHandOutcome(natural, dealerNatural, false)).toBe(
+      "push",
+    );
+    expect(
+      getBlackjackHandOutcome(natural, dealerNatural, true),
+    ).toBe("loss");
+    expect(
+      getBlackjackHandOutcome(
+        [card(0, 10), card(1, 8), card(2, 5)],
+        [card(3, 10), card(3, 9)],
+        false,
+      ),
+    ).toBe("bust");
+    expect(
+      getBlackjackHandOutcome(
+        [card(0, 10), card(1, 9)],
+        [card(2, 10), card(3, 9)],
+        false,
+      ),
+    ).toBe("push");
   });
 
   it("rejects invalid and duplicate card IDs", () => {

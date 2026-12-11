@@ -125,6 +125,7 @@ type BlackjackRoundPhase = "idle" | "playing" | "dealer-turn";
 
 interface BlackjackRoundState {
   phase: BlackjackRoundPhase;
+  isRoundSettled: boolean;
   deck: number[];
   dealerCardIds: number[];
   dealerHoleCardHidden: boolean;
@@ -141,12 +142,21 @@ interface BlackjackCardReveal {
 function createEmptyBlackjackRound(): BlackjackRoundState {
   return {
     phase: "idle",
+    isRoundSettled: false,
     deck: [],
     dealerCardIds: [],
     dealerHoleCardHidden: false,
     playerHands: [],
     activeHandIndex: 0,
   };
+}
+
+function isValidBlackjackBet(bet: number): boolean {
+  return (
+    Number.isSafeInteger(bet) &&
+    bet >= BLACKJACK_RULES.minBet &&
+    bet <= BLACKJACK_RULES.maxBet
+  );
 }
 
 const COUNT_UP_TIERS = [
@@ -196,7 +206,9 @@ function Main() {
   const [blackjackRound, setBlackjackRound] = useState(
     createEmptyBlackjackRound,
   );
-  const [blackjackBet, setBlackjackBet] = useState<number>(currentBet);
+  const [blackjackBet, setBlackjackBet] = useState<number>(() =>
+    isValidBlackjackBet(currentBet) ? currentBet : BLACKJACK_RULES.minBet,
+  );
   const [isBlackjackDrawing, setIsBlackjackDrawing] = useState(false);
   const [activeModal, setActiveModal] = useState<
     "denomination" | "game-selection" | "gamekingmenu" | "volume" | null
@@ -221,6 +233,9 @@ function Main() {
   const [isPlayCreditsVisible, setIsPlayCreditsVisible] = useState(false);
 
   const denominationValueCents = DENOMINATIONS[denomination].valueCents;
+  const activeBlackjackBet = isValidBlackjackBet(blackjackBet)
+    ? blackjackBet
+    : BLACKJACK_RULES.minBet;
   const displayBalanceRef = useRef(displayBalanceCents);
   useEffect(() => {
     displayBalanceRef.current = displayBalanceCents;
@@ -242,7 +257,7 @@ function Main() {
   const maxBet = BETTING_OPTIONS[BETTING_OPTIONS.length - 1];
   const canAffordMaxBet = balanceCents >= maxBet * denominationValueCents;
   const canAffordBlackjackBet =
-    balanceCents >= blackjackBet * denominationValueCents;
+    balanceCents >= activeBlackjackBet * denominationValueCents;
   const canAffordBlackjackMaxBet =
     balanceCents >= BLACKJACK_RULES.maxBet * denominationValueCents;
   const playCreditsText =
@@ -336,7 +351,11 @@ function Main() {
   }
 
   function changeBlackjackBet(amount: number) {
-    if (isRoundActive || amount < BLACKJACK_RULES.minBet) return;
+    if (isRoundActive) return;
+    if (!isValidBlackjackBet(amount)) {
+      console.error("Invalid Blackjack bet; ignoring the bet change.", amount);
+      return;
+    }
     if (blackjackBet !== amount) {
       setBlackjackRound(createEmptyBlackjackRound());
       dispatch(setWinCredits(0));
@@ -472,14 +491,31 @@ function Main() {
     dispatch(setHandResult(result));
     dispatch(adjustBalanceCents(payoutCents));
     dispatch(setGameState(GAME_STATES.Game_Over));
+    countUpPayout(result?.payoutCredits ?? 0, payoutCents);
+  }
 
-    if (!result || payoutCents === 0) {
+  function countUpPayout(payoutCredits: number, payoutCents: number) {
+    if (
+      !Number.isSafeInteger(payoutCredits) ||
+      payoutCredits < 0 ||
+      !Number.isSafeInteger(payoutCents) ||
+      payoutCents < 0
+    ) {
+      console.error("Invalid payout amount; refusing to count up.", {
+        payoutCredits,
+        payoutCents,
+      });
+      dispatch(setWinCredits(0));
+      setIsCountingPayout(false);
+      return;
+    }
+    if (payoutCents === 0) {
       dispatch(setWinCredits(0));
       setIsCountingPayout(false);
       return;
     }
 
-    const startingBalanceCents = displayBalanceCents;
+    const startingBalanceCents = displayBalanceRef.current;
     const startTime = performance.now();
     setIsCountingPayout(true);
     soundManager.playLoop();
@@ -487,23 +523,23 @@ function Main() {
     const countUp = (currentTime: number) => {
       const progress = getPayoutCountUpProgress(
         currentTime - startTime,
-        result.payoutCredits,
+        payoutCredits,
       );
-
-      dispatch(
-        setDisplayBalanceCents(
-          Math.round(startingBalanceCents + payoutCents * progress),
-        ),
+      const displayedBalance = Math.round(
+        startingBalanceCents + payoutCents * progress,
       );
-      dispatch(setWinCredits(Math.round(result.payoutCredits * progress)));
+      displayBalanceRef.current = displayedBalance;
+      dispatch(setDisplayBalanceCents(displayedBalance));
+      dispatch(setWinCredits(Math.round(payoutCredits * progress)));
 
       if (progress < 1) {
         payoutAnimationFrameRef.current = requestAnimationFrame(countUp);
       } else {
         payoutAnimationFrameRef.current = null;
         soundManager.stopLoop();
-        dispatch(setDisplayBalanceCents(startingBalanceCents + payoutCents));
-        dispatch(setWinCredits(result.payoutCredits));
+        displayBalanceRef.current = startingBalanceCents + payoutCents;
+        dispatch(setDisplayBalanceCents(displayBalanceRef.current));
+        dispatch(setWinCredits(payoutCredits));
         setIsCountingPayout(false);
       }
     };
@@ -511,15 +547,30 @@ function Main() {
     payoutAnimationFrameRef.current = requestAnimationFrame(countUp);
   }
 
-  function handleBlackjackDeal(bet: number = blackjackBet) {
+  function handleBlackjackDeal(bet: number = activeBlackjackBet) {
     if (
       !isBlackjackSelected ||
       isRoundActive ||
-      isBetting ||
-      balanceCents < bet * denominationValueCents
+      isBetting
     ) {
+      if (!isValidBlackjackBet(bet)) {
+        console.error("Invalid Blackjack wager; cancelling the deal.", bet);
+      }
       return;
     }
+
+    if (
+      !isValidBlackjackBet(bet) ||
+      !Number.isSafeInteger(denominationValueCents) ||
+      denominationValueCents <= 0 ||
+      !Number.isSafeInteger(balanceCents) ||
+      !Number.isSafeInteger(displayBalanceRef.current)
+    ) {
+      console.error("Invalid credits or wager; cancelling the Blackjack deal.");
+      return;
+    }
+    const wagerCostCents = bet * denominationValueCents;
+    if (balanceCents < wagerCostCents) return;
 
     soundManager.unlock();
     const shuffledDeck = shuffle(CARDS);
@@ -574,6 +625,7 @@ function Main() {
     const deal = dealBlackjackOpeningHands(shuffledDeck);
     const startingRound: BlackjackRoundState = {
       phase: "playing",
+      isRoundSettled: false,
       deck: shuffledDeck.slice(4),
       dealerCardIds: [],
       dealerHoleCardHidden: true,
@@ -599,7 +651,6 @@ function Main() {
         { ...startingPlayerHand, cardIds: deal.playerCardIds },
       ],
     };
-    const wagerCostCents = bet * denominationValueCents;
     dispatch(adjustBalanceCents(-wagerCostCents));
     const balanceAfterWager = displayBalanceRef.current - wagerCostCents;
     displayBalanceRef.current = balanceAfterWager;
@@ -712,14 +763,12 @@ function Main() {
     const payoutCents = payoutCredits * denominationValueCents;
     if (payoutCents > 0) {
       dispatch(adjustBalanceCents(payoutCents));
-      const balanceAfterPayout = displayBalanceRef.current + payoutCents;
-      displayBalanceRef.current = balanceAfterPayout;
-      dispatch(setDisplayBalanceCents(balanceAfterPayout));
     }
-    dispatch(setWinCredits(payoutCredits));
+    countUpPayout(payoutCredits, payoutCents);
     setBlackjackRound({
       ...round,
       phase: "idle",
+      isRoundSettled: true,
       dealerHoleCardHidden: false,
       activeHandIndex: 0,
     });
@@ -1287,7 +1336,11 @@ function Main() {
     if (isRoundActive) return;
 
     if (gameId === BLACKJACK_GAME_ID) {
-      setBlackjackBet(currentBet);
+      setBlackjackBet(
+        isValidBlackjackBet(currentBet)
+          ? currentBet
+          : BLACKJACK_RULES.minBet,
+      );
     }
     setIsGameKingDenomModalOpen(false);
     setIsGameKingVolumeModalOpen(false);
@@ -1373,16 +1426,16 @@ function Main() {
           blackjackRound.phase === "idle"
             ? isRoundActive ||
               isBetting ||
-              blackjackBet >= BLACKJACK_RULES.maxBet ||
+              activeBlackjackBet >= BLACKJACK_RULES.maxBet ||
               balanceCents <
-                (blackjackBet + 1) * denominationValueCents
+                (activeBlackjackBet + 1) * denominationValueCents
             : !canBlackjackSplit,
         onActivate:
           blackjackRound.phase === "playing"
             ? handleBlackjackSplit
             : () => {
                 const nextBet = Math.min(
-                  blackjackBet + 1,
+                  activeBlackjackBet + 1,
                   BLACKJACK_RULES.maxBet,
                 );
                 changeBlackjackBet(nextBet);
@@ -1449,7 +1502,7 @@ function Main() {
     onActivate: isBlackjackSelected
       ? blackjackRound.phase === "playing"
         ? handleBlackjackHit
-        : handleBlackjackDeal
+        : () => handleBlackjackDeal()
       : canDraw
         ? handleDraw
         : () => handleDeal(),
@@ -1505,6 +1558,11 @@ function Main() {
               blackjackRound.phase === "playing"
                 ? blackjackRound.activeHandIndex
                 : null
+            }
+            isRoundSettled={blackjackRound.isRoundSettled}
+            showOutcomeOverlays={
+              blackjackRound.phase !== "idle" ||
+              blackjackRound.isRoundSettled
             }
             playerHands={blackjackRound.playerHands}
           />
@@ -1615,7 +1673,9 @@ function Main() {
       controls={
         <Controls
           currentBet={currentBet}
-          betDisplay={isBlackjackSelected ? blackjackBet : undefined}
+          betDisplay={
+            isBlackjackSelected ? activeBlackjackBet : undefined
+          }
           denomination={denomination}
           canBetMax={canAffordMaxBet}
           isRoundActive={isRoundActive}

@@ -1,5 +1,7 @@
 import {
+  getBlackjackHandOutcome,
   getBlackjackHandValue,
+  isNaturalBlackjack,
   MAX_BLACKJACK_HAND_CARD_COUNT,
 } from "../../../utils/blackjack";
 import "./BlackjackTable.scss";
@@ -8,13 +10,20 @@ interface BlackjackTableProps {
   dealerCardIds: readonly number[];
   dealerHoleCardHidden: boolean;
   activePlayerHandIndex: number | null;
-  playerHands: readonly { cardIds: readonly number[] }[];
+  isRoundSettled: boolean;
+  showOutcomeOverlays: boolean;
+  playerHands: readonly {
+    cardIds: readonly number[];
+    wasSplit: boolean;
+  }[];
 }
 
 function BlackjackTable({
   dealerCardIds,
   dealerHoleCardHidden,
   activePlayerHandIndex,
+  isRoundSettled,
+  showOutcomeOverlays,
   playerHands,
 }: BlackjackTableProps) {
   const handsWithCards = playerHands.filter(({ cardIds }) => cardIds.length > 0);
@@ -46,6 +55,15 @@ function BlackjackTable({
             playerHands.map((hand, index) => (
               <div className="blackjack-player-hand" key={index}>
                 <BlackjackCards cardIds={hand.cardIds} />
+                <BlackjackOutcome
+                  label={getPlayerOutcomeLabel(
+                    hand.cardIds,
+                    hand.wasSplit,
+                    dealerCardIds,
+                    showOutcomeOverlays,
+                    isRoundSettled,
+                  )}
+                />
                 {playerHands.length > 1 &&
                   activePlayerHandIndex === index && (
                     <span
@@ -69,14 +87,77 @@ function BlackjackTable({
             {dealerTotal ?? "--"}
           </div>
         </div>
-        <BlackjackCards
-          cardIds={dealerCardIds}
-          hideDealerHoleCard={dealerHoleCardHidden}
-          isDealer
-        />
+        <div className="blackjack-dealer-hand">
+          <BlackjackCards
+            cardIds={dealerCardIds}
+            hideDealerHoleCard={dealerHoleCardHidden}
+            isDealer
+          />
+          <BlackjackOutcome
+            label={getDealerOutcomeLabel(
+              dealerCardIds,
+              dealerHoleCardHidden,
+              playerHands,
+              showOutcomeOverlays,
+              isRoundSettled,
+            )}
+          />
+        </div>
       </section>
     </div>
   );
+}
+
+function getPlayerOutcomeLabel(
+  playerCardIds: readonly number[],
+  wasSplit: boolean,
+  dealerCardIds: readonly number[],
+  showOutcomeOverlays: boolean,
+  isRoundSettled: boolean,
+): string | null {
+  if (!showOutcomeOverlays) return null;
+  if (getBlackjackHandValue(playerCardIds).isBust) return "BUST";
+  if (isNaturalBlackjack(playerCardIds, wasSplit)) return "BLACKJACK";
+  if (!isRoundSettled) return null;
+
+  const outcome = getBlackjackHandOutcome(
+    playerCardIds,
+    dealerCardIds,
+    wasSplit,
+  );
+  if (outcome === "win") return "WINNER";
+  if (outcome === "push") return "PUSH";
+  return null;
+}
+
+function getDealerOutcomeLabel(
+  dealerCardIds: readonly number[],
+  dealerHoleCardHidden: boolean,
+  playerHands: readonly {
+    cardIds: readonly number[];
+    wasSplit: boolean;
+  }[],
+  showOutcomeOverlays: boolean,
+  isRoundSettled: boolean,
+): string | null {
+  if (!showOutcomeOverlays || dealerHoleCardHidden) return null;
+  if (isNaturalBlackjack(dealerCardIds, false)) return "BLACKJACK";
+  if (getBlackjackHandValue(dealerCardIds).isBust) return "BUST";
+  if (
+    isRoundSettled &&
+    playerHands.some(
+      (hand) =>
+        hand.cardIds.length > 0 &&
+        getBlackjackHandOutcome(
+          hand.cardIds,
+          dealerCardIds,
+          hand.wasSplit,
+        ) === "push",
+    )
+  ) {
+    return "PUSH";
+  }
+  return null;
 }
 
 interface BlackjackCardsProps {
@@ -120,6 +201,20 @@ function BlackjackCards({
           rowIndex={rowIndex}
         />
       ))}
+    </div>
+  );
+}
+
+function BlackjackOutcome({ label }: { label: string | null }) {
+  if (label === null) return null;
+
+  return (
+    <div
+      aria-live="polite"
+      className="blackjack-hand__outcome"
+      role="status"
+    >
+      {label}
     </div>
   );
 }
