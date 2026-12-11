@@ -56,7 +56,7 @@
 
 .blackjack-hand__outcome {
   position: absolute;
-  top: var(--blackjack-card-height);
+  top: calc(var(--blackjack-card-height) / 1.35);
   left: 50%;
   z-index: 20;
   box-sizing: border-box;
@@ -95,7 +95,7 @@
 .blackjack-player-hand__active-indicator {
   position: absolute;
   top: 50%;
-  left: calc(100% + 0.35rem);
+  left: 95%;
   color: #cff646;
   font-size: 1.5rem;
   line-height: 1;
