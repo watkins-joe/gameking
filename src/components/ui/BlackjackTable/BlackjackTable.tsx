@@ -22,18 +22,25 @@ function BlackjackTable({ dealerCardIds, playerCardIds }: BlackjackTableProps) {
   return (
     <div className="blackjack-table">
       <section className="blackjack-hand" aria-label="Player hand">
-        <h2 className="blackjack-hand__label">PLAYER</h2>
-        <BlackjackCards cardIds={playerCardIds} />
-        <div className="blackjack-hand__total" aria-label="Player total">
-          {playerTotal ?? "--"}
+        <div className="blackjack-hand__heading">
+          <h2 className="blackjack-hand__label">PLAYER</h2>
+          <div className="blackjack-hand__total" aria-label="Player total">
+            {playerTotal ?? "--"}
+          </div>
         </div>
+        <BlackjackCards cardIds={playerCardIds} />
       </section>
       <section className="blackjack-hand" aria-label="Dealer hand">
-        <h2 className="blackjack-hand__label">DEALER</h2>
-        <BlackjackCards cardIds={dealerCardIds} isDealer />
-        <div className="blackjack-hand__total" aria-label="Dealer upcard value">
-          {dealerUpcardTotal ?? "--"}
+        <div className="blackjack-hand__heading">
+          <h2 className="blackjack-hand__label">DEALER</h2>
+          <div
+            className="blackjack-hand__total"
+            aria-label="Dealer upcard value"
+          >
+            {dealerUpcardTotal ?? "--"}
+          </div>
         </div>
+        <BlackjackCards cardIds={dealerCardIds} isDealer />
       </section>
     </div>
   );
