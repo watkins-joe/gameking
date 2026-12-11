@@ -1,0 +1,23 @@
+.main-container {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100%;
+  gap: 0.5rem;
+  position: relative;
+}
+
+.main-container--blackjack {
+  background-color: #1e9f88;
+}
+
+.app-version {
+  position: fixed;
+  left: 0.75rem;
+  top: calc(env(safe-area-inset-top) + 0.5rem);
+  color: rgba(255, 255, 255, 0.55);
+  font-family: monospace;
+  font-size: 0.25rem;
+  line-height: 1;
+  pointer-events: none;
+}

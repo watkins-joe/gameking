@@ -7,7 +7,11 @@ import {
   type Denomination,
   type GameState,
 } from "../config/gameConfig";
-import { DEFAULT_GAME_ID, type GameId, type HandRank } from "../config/games";
+import {
+  DEFAULT_GAME_ID,
+  type HandRank,
+  type SelectedGameId,
+} from "../config/games";
 import {
   INITIAL_HAND_STATE,
   type INITIAL_HAND_STATE_TYPE,
@@ -24,7 +28,7 @@ export interface HandResult {
 }
 
 export interface GameplayState {
-  selectedGameId: GameId;
+  selectedGameId: SelectedGameId;
   denomination: Denomination;
   currentBet: BetAmount;
   balanceCents: number;
@@ -55,7 +59,7 @@ const gameplaySlice = createSlice({
   name: "gameplay",
   initialState: createInitialGameplayState(),
   reducers: {
-    setSelectedGameId(state, action: PayloadAction<GameId>) {
+    setSelectedGameId(state, action: PayloadAction<SelectedGameId>) {
       state.selectedGameId = action.payload;
     },
     setDenomination(state, action: PayloadAction<Denomination>) {

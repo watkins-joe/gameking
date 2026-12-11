@@ -1,6 +1,9 @@
 import { configureStore } from "@reduxjs/toolkit";
 import type { Denomination } from "../config/gameConfig";
-import { DEFAULT_GAME_ID, type GameId } from "../config/games";
+import {
+  DEFAULT_GAME_ID,
+  type SelectedGameId,
+} from "../config/games";
 import {
   loadBalanceCents,
   loadDenomination,
@@ -33,7 +36,7 @@ function getInitialDenomination(): Denomination {
   }
 }
 
-function getInitialGame(): GameId {
+function getInitialGame(): SelectedGameId {
   try {
     return loadSelectedGame(window.localStorage, DEFAULT_GAME_ID);
   } catch (error) {

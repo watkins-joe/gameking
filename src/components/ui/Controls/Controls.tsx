@@ -4,24 +4,27 @@ import {
   type BetAmount,
   type Denomination,
 } from "../../../config/gameConfig";
-import type { GameDefinition } from "../../../config/games";
 import Button from "../Button/Button";
 import "./Controls.scss";
+
+export interface PrimaryControlAction {
+  label: string;
+  disabled: boolean;
+  isFlashing: boolean;
+  onActivate: () => void;
+}
 
 interface ControlsProps {
   currentBet: BetAmount;
   denomination: Denomination;
-  canDeal: boolean;
   canBetMax: boolean;
   isRoundActive: boolean;
   isBetting: boolean;
   isResetConfirmationActive: boolean;
-  gameName: GameDefinition["name"];
-  canDraw: boolean;
-  isDrawing: boolean;
+  gameName: string;
+  primaryAction: PrimaryControlAction;
   onBetChange: (bet: BetAmount) => void;
-  onDeal: (bet?: BetAmount, forceCountUpPaytable?: boolean) => void;
-  onDraw: () => void;
+  onBetMax: (bet: BetAmount) => void;
   onResetBalance: () => void;
   onDenomClick: () => void;
   onMenuClick: () => void;
@@ -31,25 +34,21 @@ interface ControlsProps {
 function Controls({
   currentBet,
   denomination,
-  canDeal,
   canBetMax,
   isRoundActive,
   isBetting,
   isResetConfirmationActive,
   gameName,
-  canDraw,
-  isDrawing,
+  primaryAction,
   onBetChange,
-  onDeal,
+  onBetMax,
   onDenomClick,
   onMenuClick,
   onVolumeClick,
-  onDraw,
   onResetBalance,
 }: ControlsProps) {
   const currentBetIndex = BETTING_OPTIONS.indexOf(currentBet);
   const canChangeBet = !isRoundActive;
-  const isWaitingForDeal = !isRoundActive && !canDraw && canDeal;
 
   return (
     <>
@@ -95,25 +94,14 @@ function Controls({
             text="BET MAX"
             onButtonClick={() => {
               const maxBet = BETTING_OPTIONS[BETTING_OPTIONS.length - 1];
-              onBetChange(maxBet);
-              onDeal(maxBet, true);
+              onBetMax(maxBet);
             }}
           />
           <Button
-            disabled={
-              isDrawing ||
-              isBetting ||
-              (canDraw ? false : !canDeal || isRoundActive)
-            }
-            text={canDraw ? "DRAW" : "DEAL"}
-            isFlashing={!canDraw && isWaitingForDeal}
-            onButtonClick={() => {
-              if (canDraw) {
-                onDraw();
-              } else {
-                onDeal();
-              }
-            }}
+            disabled={isBetting || primaryAction.disabled}
+            text={primaryAction.label}
+            isFlashing={primaryAction.isFlashing}
+            onButtonClick={primaryAction.onActivate}
           />
         </div>
       </div>

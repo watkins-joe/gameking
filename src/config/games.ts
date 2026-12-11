@@ -26,6 +26,8 @@ export type GameId =
   | "deuces-wild-double-bonus"
   | "pick-a-pair-double-double-bonus"
   | "pick-a-pair-deuces-wild";
+export const BLACKJACK_GAME_ID = "blackjack";
+export type SelectedGameId = GameId | typeof BLACKJACK_GAME_ID;
 export type HandRank = string;
 export type GamePlayMode = "draw" | "pick-pairs";
 export type GamePayoutTable = Record<

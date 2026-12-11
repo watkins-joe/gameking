@@ -9,10 +9,13 @@ import {
 } from "../../../config/gameConfig";
 import type { PickPairsStackId } from "../../../config/pickPairsConfig";
 import {
+  BLACKJACK_GAME_ID,
+  DEFAULT_GAME_ID,
   GAMES,
   type GameDefinition,
   type GameId,
   type HandRank,
+  type SelectedGameId,
 } from "../../../config/games";
 import {
   INITIAL_HAND_STATE,
@@ -60,11 +63,16 @@ import {
   loadSoundVolume,
   saveSoundVolume,
 } from "../../../utils/volumeStorage";
-import Controls from "../Controls/Controls";
+import Controls, {
+  type PrimaryControlAction,
+} from "../Controls/Controls";
+import BlackjackTable from "../BlackjackTable/BlackjackTable";
 import { CreditMeter } from "../CreditsCounter/CreditsCounter";
 import DenomModal from "../DenomModal/DenomModal";
 import GameKingMenu from "../GameKingMenu/GameKingMenu";
+import type { GameMenuOption } from "../GameKingMenu/GameKingMenu";
 import GameMenu from "../GameMenu/GameMenu";
+import GameShell from "../GameShell/GameShell";
 import HandTitle from "../HandTitle/HandTitle";
 import InteractiveHand from "../InteractiveHand/InteractiveHand";
 import Paytable from "../Paytable/Paytable";
@@ -78,6 +86,20 @@ const RESET_CONFIRMATION_TIMEOUT_MS = 5000;
 const PLAY_CREDITS_INITIAL_DELAY_MS = 10000;
 const PLAY_CREDITS_VISIBLE_MS = 5000;
 const PLAY_CREDITS_HIDDEN_MS = 5000;
+const GAME_MENU_OPTIONS: GameMenuOption<SelectedGameId>[] = [
+  ...Object.values(GAMES).map((game) => ({
+    id: game.id,
+    name: game.name,
+    image: game.image,
+    category: "poker" as const,
+  })),
+  {
+    id: BLACKJACK_GAME_ID,
+    name: "BLACKJACK",
+    image: "blackjackGame.png",
+    category: "blackjack",
+  },
+];
 
 interface HandTrace {
   phase: "deal" | "draw" | "pick-a-pairs";
@@ -153,7 +175,10 @@ function Main() {
   const [isPlayCreditsVisible, setIsPlayCreditsVisible] = useState(false);
 
   const denominationValueCents = DENOMINATIONS[denomination].valueCents;
-  const selectedGame = GAMES[selectedGameId];
+  const isBlackjackSelected = selectedGameId === BLACKJACK_GAME_ID;
+  const selectedGame = GAMES[
+    isBlackjackSelected ? DEFAULT_GAME_ID : selectedGameId
+  ];
   const debugParams = new URLSearchParams(window.location.search);
   const isHandTraceEnabled = debugParams.get("trace") === "hand";
   const debugMode = import.meta.env.DEV ? debugParams.get("debug") : null;
@@ -419,6 +444,7 @@ function Main() {
     bet: BetAmount = currentBet,
     forceCountUpPaytable = false,
   ) {
+    if (isBlackjackSelected) return;
     const wagerCostCents = bet * denominationValueCents;
     if (
       gameState !== GAME_STATES.Game_Over ||
@@ -570,6 +596,7 @@ function Main() {
 
   function handleDraw() {
     if (
+      isBlackjackSelected ||
       gameState !== GAME_STATES.Awaiting_Holds ||
       isDrawing ||
       isCountingPayout
@@ -600,6 +627,7 @@ function Main() {
 
   function handlePickPairsStack(stackId: PickPairsStackId) {
     if (
+      isBlackjackSelected ||
       selectedGame.playMode !== "pick-pairs" ||
       gameState !== GAME_STATES.Awaiting_Stack_Selection ||
       isDrawing ||
@@ -633,7 +661,13 @@ function Main() {
   }
 
   function handleCardClick(positionIndex: number) {
-    if (gameState !== GAME_STATES.Awaiting_Holds || isDrawing) return;
+    if (
+      isBlackjackSelected ||
+      gameState !== GAME_STATES.Awaiting_Holds ||
+      isDrawing
+    ) {
+      return;
+    }
     soundManager.play("click");
     dispatch(toggleCardHold(positionIndex));
   }
@@ -691,7 +725,7 @@ function Main() {
     soundManager.play("click");
   }
 
-  function handleGameSelect(gameId: GameId) {
+  function handleGameSelect(gameId: SelectedGameId) {
     if (isRoundActive) return;
 
     setIsGameKingDenomModalOpen(false);
@@ -742,156 +776,189 @@ function Main() {
     return () => window.clearTimeout(timeoutId);
   }, [gameState, isRoundActive]);
 
+  const canDraw =
+    !isBlackjackSelected && gameState === GAME_STATES.Awaiting_Holds;
+  const primaryAction: PrimaryControlAction = {
+    label: canDraw ? "DRAW" : "DEAL",
+    disabled:
+      isBlackjackSelected ||
+      isDrawing ||
+      (canDraw ? false : !canAffordBet || isRoundActive),
+    isFlashing:
+      !isBlackjackSelected && !isRoundActive && !canDraw && canAffordBet,
+    onActivate: canDraw ? handleDraw : () => handleDeal(),
+  };
+
   return (
-    <div className="main-container">
-      <header className="app-version">v{__APP_VERSION__}</header>
-      {activeModal === "game-selection" && (
-        <GameMenu
-          selectedGameId={selectedGameId}
-          onClose={() => setActiveModal(null)}
-          onGameSelect={handleGameSelect}
-        />
-      )}
-      {activeModal === "gamekingmenu" && (
-        <GameKingMenu
-          displayBalanceCents={displayBalanceCents}
-          selectedDenomination={denomination}
-          selectedGameId={selectedGameId}
-          onClose={handleGameKingMenuClose}
-          onDenomClick={handleDenomClick}
-          onGameSelect={handleGameSelect}
-        />
-      )}
-      {(activeModal === "denomination" ||
-        (activeModal === "gamekingmenu" && isGameKingDenomModalOpen)) && (
-        <DenomModal
-          selectedDenomination={denomination}
-          onClose={handleDenomModalClose}
-          onDenominationChange={handleDenominationChange}
-        />
-      )}
-      {(activeModal === "volume" ||
-        (activeModal === "gamekingmenu" && isGameKingVolumeModalOpen)) && (
-        <VolumeModal
-          volume={soundVolume}
-          onClose={handleVolumeModalClose}
-          onVolumeChange={handleSoundVolumeChange}
-        />
-      )}
-      <Paytable
-        game={selectedGame}
-        activeBet={activeBetColumn}
-        winningHand={handResult?.rank ?? null}
-      />
-      <HandTitle gameState={gameState} title={handResult?.title ?? ""} />
-      {selectedGame.playMode === "pick-pairs" ? (
-        <PickPairsHand
-          canChooseStack={
-            gameState === GAME_STATES.Awaiting_Stack_Selection &&
-            !isDrawing &&
-            !isBetting &&
-            !isCountingPayout
-          }
-          game={selectedGame}
-          revealedCardPositions={
-            new Set(
-              handState.flatMap((card, index) =>
-                card.cardId !== null && !card.isHeld ? [index] : [],
-              ),
-            )
-          }
-          round={pickPairsRound}
-          showPlayCredits={isPlayCreditsVisible}
-          playCreditsText={playCreditsText}
-          onChooseStack={handlePickPairsStack}
-        />
-      ) : (
-        <InteractiveHand
-          gameState={gameState}
-          handState={[handState]}
-          isDrawing={isDrawing}
-          game={selectedGame}
-          showPlayCredits={isPlayCreditsVisible}
-          playCreditsText={playCreditsText}
-          onCardClick={handleCardClick}
-        />
-      )}
-      {isHandTraceEnabled && (
-        <div className="hand-trace" aria-live="polite">
-          {handTrace ? (
-            <>
-              <div>
-                {handTrace.phase.toUpperCase()} / {handTrace.gameId}
-              </div>
-              <div>Evaluated IDs: {handTrace.cardIds.join(", ")}</div>
-              <div>
-                Rank: {handTrace.rank} /{" "}
-                {GAMES[handTrace.gameId].handNames[handTrace.rank] ??
-                  handTrace.rank}{" "}
-                / payout: {handTrace.payoutCredits}
-              </div>
-              <div>
-                Evaluated assets:{" "}
-                {handTrace.cardIds
-                  .map((cardId) =>
-                    GAMES[handTrace.gameId]
-                      .getCardAsset(cardId)
-                      .src.split("/")
-                      .pop(),
-                  )
-                  .join(", ")}
-              </div>
-            </>
-          ) : (
-            <div>
-              Hand trace enabled. Deal a hand to capture the evaluation.
-            </div>
+    <GameShell
+      className={isBlackjackSelected ? "main-container--blackjack" : undefined}
+      overlays={
+        <>
+          {activeModal === "game-selection" && (
+            <GameMenu
+              selectedGameId={selectedGameId}
+              onClose={() => setActiveModal(null)}
+              onGameSelect={handleGameSelect}
+            />
           )}
-          <div>
-            Visible IDs:{" "}
-            {handState.map((card) => card.cardId ?? "back").join(", ")}
-          </div>
-          <div>
-            Visible assets:{" "}
-            {handState
-              .map((card) =>
-                card.cardId === null
-                  ? "back-v2.png"
-                  : selectedGame.getCardAsset(card.cardId).src.split("/").pop(),
-              )
-              .join(", ")}
-          </div>
+          {activeModal === "gamekingmenu" && (
+            <GameKingMenu
+              displayBalanceCents={displayBalanceCents}
+              selectedDenomination={denomination}
+              selectedGameId={selectedGameId}
+              gameOptions={GAME_MENU_OPTIONS}
+              onClose={handleGameKingMenuClose}
+              onDenomClick={handleDenomClick}
+              onGameSelect={handleGameSelect}
+            />
+          )}
+          {(activeModal === "denomination" ||
+            (activeModal === "gamekingmenu" && isGameKingDenomModalOpen)) && (
+            <DenomModal
+              selectedDenomination={denomination}
+              onClose={handleDenomModalClose}
+              onDenominationChange={handleDenominationChange}
+            />
+          )}
+          {(activeModal === "volume" ||
+            (activeModal === "gamekingmenu" && isGameKingVolumeModalOpen)) && (
+            <VolumeModal
+              volume={soundVolume}
+              onClose={handleVolumeModalClose}
+              onVolumeChange={handleSoundVolumeChange}
+            />
+          )}
+        </>
+      }
+      gameArea={
+        isBlackjackSelected ? (
+          <BlackjackTable />
+        ) : (
+          <>
+            <Paytable
+              game={selectedGame}
+              activeBet={activeBetColumn}
+              winningHand={handResult?.rank ?? null}
+            />
+            <HandTitle gameState={gameState} title={handResult?.title ?? ""} />
+            {selectedGame.playMode === "pick-pairs" ? (
+              <PickPairsHand
+                canChooseStack={
+                  gameState === GAME_STATES.Awaiting_Stack_Selection &&
+                  !isDrawing &&
+                  !isBetting &&
+                  !isCountingPayout
+                }
+                game={selectedGame}
+                revealedCardPositions={
+                  new Set(
+                    handState.flatMap((card, index) =>
+                      card.cardId !== null && !card.isHeld ? [index] : [],
+                    ),
+                  )
+                }
+                round={pickPairsRound}
+                showPlayCredits={isPlayCreditsVisible}
+                playCreditsText={playCreditsText}
+                onChooseStack={handlePickPairsStack}
+              />
+            ) : (
+              <InteractiveHand
+                gameState={gameState}
+                handState={[handState]}
+                isDrawing={isDrawing}
+                game={selectedGame}
+                showPlayCredits={isPlayCreditsVisible}
+                playCreditsText={playCreditsText}
+                onCardClick={handleCardClick}
+              />
+            )}
+            {isHandTraceEnabled && (
+              <div className="hand-trace" aria-live="polite">
+                {handTrace ? (
+                  <>
+                    <div>
+                      {handTrace.phase.toUpperCase()} / {handTrace.gameId}
+                    </div>
+                    <div>Evaluated IDs: {handTrace.cardIds.join(", ")}</div>
+                    <div>
+                      Rank: {handTrace.rank} /{" "}
+                      {GAMES[handTrace.gameId].handNames[handTrace.rank] ??
+                        handTrace.rank}{" "}
+                      / payout: {handTrace.payoutCredits}
+                    </div>
+                    <div>
+                      Evaluated assets:{" "}
+                      {handTrace.cardIds
+                        .map((cardId) =>
+                          GAMES[handTrace.gameId]
+                            .getCardAsset(cardId)
+                            .src.split("/")
+                            .pop(),
+                        )
+                        .join(", ")}
+                    </div>
+                  </>
+                ) : (
+                  <div>
+                    Hand trace enabled. Deal a hand to capture the evaluation.
+                  </div>
+                )}
+                <div>
+                  Visible IDs:{" "}
+                  {handState.map((card) => card.cardId ?? "back").join(", ")}
+                </div>
+                <div>
+                  Visible assets:{" "}
+                  {handState
+                    .map((card) =>
+                      card.cardId === null
+                        ? "back-v2.png"
+                        : selectedGame
+                            .getCardAsset(card.cardId)
+                            .src.split("/")
+                            .pop(),
+                    )
+                    .join(", ")}
+                </div>
+              </div>
+            )}
+          </>
+        )
+      }
+      meters={
+        <div id="meters">
+          <WinMeter winCredits={winCredits} />
+          <CreditMeter
+            creditsMode={isCreditsMode}
+            balanceCents={displayBalanceCents}
+            denominationValueCents={denominationValueCents}
+            onModeChange={toggleCreditsMode}
+          />
         </div>
-      )}
-      <div id="meters">
-        <WinMeter winCredits={winCredits} />
-        <CreditMeter
-          creditsMode={isCreditsMode}
-          balanceCents={displayBalanceCents}
-          denominationValueCents={denominationValueCents}
-          onModeChange={toggleCreditsMode}
+      }
+      controls={
+        <Controls
+          currentBet={currentBet}
+          denomination={denomination}
+          canBetMax={canAffordMaxBet}
+          isRoundActive={isRoundActive}
+          isBetting={isBetting}
+          isResetConfirmationActive={isResetConfirmationActive}
+          gameName={isBlackjackSelected ? "BLACKJACK" : selectedGame.name}
+          primaryAction={primaryAction}
+          onBetChange={changeBet}
+          onBetMax={(maxBet) => {
+            changeBet(maxBet);
+            if (!isBlackjackSelected) handleDeal(maxBet, true);
+          }}
+          onDenomClick={handleDenomClick}
+          onMenuClick={handleGameMenuClick}
+          onVolumeClick={handleVolumeClick}
+          onResetBalance={handleResetBalance}
         />
-      </div>
-      <Controls
-        currentBet={currentBet}
-        denomination={denomination}
-        canDeal={canAffordBet}
-        canBetMax={canAffordMaxBet}
-        isRoundActive={isRoundActive}
-        isBetting={isBetting}
-        isResetConfirmationActive={isResetConfirmationActive}
-        gameName={selectedGame.name}
-        canDraw={gameState === GAME_STATES.Awaiting_Holds}
-        isDrawing={isDrawing}
-        onBetChange={changeBet}
-        onDeal={handleDeal}
-        onDenomClick={handleDenomClick}
-        onMenuClick={handleGameMenuClick}
-        onVolumeClick={handleVolumeClick}
-        onDraw={handleDraw}
-        onResetBalance={handleResetBalance}
-      />
-    </div>
+      }
+    />
   );
 }
 

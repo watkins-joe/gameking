@@ -1,12 +1,12 @@
-import { GAMES, type GameId } from "../../../config/games";
+import { GAMES, type SelectedGameId } from "../../../config/games";
 import Button from "../Button/Button";
 import Modal from "../Modal/Modal";
 import "./GameMenu.scss";
 
 interface GameMenuProps {
-  selectedGameId: GameId;
+  selectedGameId: SelectedGameId;
   onClose: () => void;
-  onGameSelect: (gameId: GameId) => void;
+  onGameSelect: (gameId: SelectedGameId) => void;
 }
 
 function GameMenu({ selectedGameId, onClose, onGameSelect }: GameMenuProps) {

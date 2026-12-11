@@ -1,37 +1,48 @@
 import { useState } from "react";
 import { DENOMINATIONS, type Denomination } from "../../../config/gameConfig";
-import { GAMES, type GameId } from "../../../config/games";
 import GameKingMenuTab from "../GameKingMenuTab/GameKingMenuTab";
 import "./GameKingMenu.scss";
 
-type GameKingMenuCategory = "poker" | "blackjack";
+export type GameMenuCategory = "poker" | "blackjack";
+
+export interface GameMenuOption<TGameId extends string> {
+  id: TGameId;
+  name: string;
+  image: string;
+  category: GameMenuCategory;
+}
+
 const USD_FORMATTER = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
 });
 
-interface GameKingMenuProps {
+interface GameKingMenuProps<TGameId extends string> {
   displayBalanceCents: number;
   selectedDenomination: Denomination;
-  selectedGameId: GameId;
+  selectedGameId: TGameId;
+  gameOptions: readonly GameMenuOption<TGameId>[];
   onClose: () => void;
   onDenomClick: () => void;
-  onGameSelect: (gameId: GameId) => void;
+  onGameSelect: (gameId: TGameId) => void;
 }
 
-function GameKingMenu({
+function GameKingMenu<TGameId extends string>({
   displayBalanceCents,
   selectedDenomination,
   selectedGameId,
+  gameOptions,
   onClose,
   onDenomClick,
   onGameSelect,
-}: GameKingMenuProps) {
-  const [activeCategory, setActiveCategory] =
-    useState<GameKingMenuCategory>("poker");
+}: GameKingMenuProps<TGameId>) {
+  const [activeCategory, setActiveCategory] = useState<GameMenuCategory>("poker");
   const displayedBalance = USD_FORMATTER.format(displayBalanceCents / 100);
+  const visibleGames = gameOptions.filter(
+    (game) => game.category === activeCategory,
+  );
 
-  function handleCategoryClick(category: GameKingMenuCategory) {
+  function handleCategoryClick(category: GameMenuCategory) {
     setActiveCategory(category);
   }
 
@@ -55,40 +66,22 @@ function GameKingMenu({
         <div className="gamekingmenu--container">
           <div className="gamekingmenu--games-list--wrapper">
             <div className="gamekingmenu--games-list">
-              {activeCategory === "poker" && (
-                <>
-                  {Object.values(GAMES).map((game) => (
-                    <button
-                      aria-label={`Select ${game.name}`}
-                      className={`game-option${
-                        selectedGameId === game.id ? " is-selected" : ""
-                      }`}
-                      key={game.id}
-                      onClick={() => onGameSelect(game.id)}
-                      type="button"
-                    >
-                      <img
-                        alt={game.name}
-                        src={`/assets/ui/games/${game.image}`}
-                      />
-                    </button>
-                  ))}
-                </>
-              )}
-              {/* {activeCategory === "blackjack" && <button
-                    aria-label="Select Blackjack"
-                    className={`game-option $${
-                      selectedGameId === "blackjack" ? " is-selected" : ""
-                    }`}
-                    key={game.id}
-                    onClick={() => onGameSelect(game.id)}
-                    type="button"
-                  >
-                    <img
-                      alt={game.name}
-                      src={`/assets/ui/games/${game.image}`}
-                    />
-                  </button>} */}
+              {visibleGames.map((game) => (
+                <button
+                  aria-label={`Select ${game.name}`}
+                  className={`game-option${
+                    selectedGameId === game.id ? " is-selected" : ""
+                  }`}
+                  key={game.id}
+                  onClick={() => onGameSelect(game.id)}
+                  type="button"
+                >
+                  <img
+                    alt={game.name}
+                    src={`/assets/ui/games/${game.image}`}
+                  />
+                </button>
+              ))}
             </div>
           </div>
           <p>TO START PLAY, SELECT A DENOM VALUE AND A GAME</p>
