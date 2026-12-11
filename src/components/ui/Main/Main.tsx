@@ -7,6 +7,7 @@ import {
   type BetAmount,
   type Denomination,
 } from "../../../config/gameConfig";
+import { BLACKJACK_RULES } from "../../../config/blackjackConfig";
 import type { PickPairsStackId } from "../../../config/pickPairsConfig";
 import {
   BLACKJACK_GAME_ID,
@@ -195,6 +196,7 @@ function Main() {
   const [blackjackRound, setBlackjackRound] = useState(
     createEmptyBlackjackRound,
   );
+  const [blackjackBet, setBlackjackBet] = useState<number>(currentBet);
   const [isBlackjackDrawing, setIsBlackjackDrawing] = useState(false);
   const [activeModal, setActiveModal] = useState<
     "denomination" | "game-selection" | "gamekingmenu" | "volume" | null
@@ -239,6 +241,10 @@ function Main() {
   const canAffordBet = balanceCents >= betCostCents;
   const maxBet = BETTING_OPTIONS[BETTING_OPTIONS.length - 1];
   const canAffordMaxBet = balanceCents >= maxBet * denominationValueCents;
+  const canAffordBlackjackBet =
+    balanceCents >= blackjackBet * denominationValueCents;
+  const canAffordBlackjackMaxBet =
+    balanceCents >= BLACKJACK_RULES.maxBet * denominationValueCents;
   const playCreditsText =
     balanceCents < denominationValueCents
       ? "INSERT CREDITS"
@@ -327,6 +333,15 @@ function Main() {
     }
     dispatch(setCurrentBet(amount));
     setActiveBetColumn(amount);
+  }
+
+  function changeBlackjackBet(amount: number) {
+    if (isRoundActive || amount < BLACKJACK_RULES.minBet) return;
+    if (blackjackBet !== amount) {
+      setBlackjackRound(createEmptyBlackjackRound());
+      dispatch(setWinCredits(0));
+    }
+    setBlackjackBet(amount);
   }
 
   function toggleCreditsMode() {
@@ -496,12 +511,12 @@ function Main() {
     payoutAnimationFrameRef.current = requestAnimationFrame(countUp);
   }
 
-  function handleBlackjackDeal() {
+  function handleBlackjackDeal(bet: number = blackjackBet) {
     if (
       !isBlackjackSelected ||
       isRoundActive ||
       isBetting ||
-      !canAffordBet
+      balanceCents < bet * denominationValueCents
     ) {
       return;
     }
@@ -518,7 +533,7 @@ function Main() {
         playerHands: [
           {
             cardIds: [],
-            wagerCredits: currentBet,
+            wagerCredits: bet,
             wasSplit: false,
             splitAces: false,
             isFinished: true,
@@ -565,7 +580,7 @@ function Main() {
       playerHands: [
         {
           cardIds: [],
-          wagerCredits: currentBet,
+          wagerCredits: bet,
           wasSplit: false,
           splitAces: false,
           isFinished: false,
@@ -584,7 +599,7 @@ function Main() {
         { ...startingPlayerHand, cardIds: deal.playerCardIds },
       ],
     };
-    const wagerCostCents = currentBet * denominationValueCents;
+    const wagerCostCents = bet * denominationValueCents;
     dispatch(adjustBalanceCents(-wagerCostCents));
     const balanceAfterWager = displayBalanceRef.current - wagerCostCents;
     displayBalanceRef.current = balanceAfterWager;
@@ -737,7 +752,12 @@ function Main() {
       dealerCardIds,
       dealerHoleCardHidden: false,
     };
-    setBlackjackRound(dealerRound);
+    setBlackjackRound({
+      ...round,
+      phase: "dealer-turn",
+      deck,
+      dealerHoleCardHidden: false,
+    });
     if (reveals.length === 0) {
       finishBlackjackRound(dealerRound);
       return;
@@ -1266,6 +1286,9 @@ function Main() {
   function handleGameSelect(gameId: SelectedGameId) {
     if (isRoundActive) return;
 
+    if (gameId === BLACKJACK_GAME_ID) {
+      setBlackjackBet(currentBet);
+    }
     setIsGameKingDenomModalOpen(false);
     setIsGameKingVolumeModalOpen(false);
     setIsPlayCreditsVisible(false);
@@ -1348,16 +1371,24 @@ function Main() {
         label: blackjackRound.phase === "idle" ? "BET UP" : "SPLIT",
         disabled:
           blackjackRound.phase === "idle"
-            ? isRoundActive || isBetting
+            ? isRoundActive ||
+              isBetting ||
+              blackjackBet >= BLACKJACK_RULES.maxBet ||
+              balanceCents <
+                (blackjackBet + 1) * denominationValueCents
             : !canBlackjackSplit,
         onActivate:
           blackjackRound.phase === "playing"
             ? handleBlackjackSplit
             : () => {
-                const nextBet = BETTING_OPTIONS[
-                  BETTING_OPTIONS.indexOf(currentBet) + 1
-                ];
-                changeBet(nextBet ?? 1);
+                const nextBet = Math.min(
+                  blackjackBet + 1,
+                  BLACKJACK_RULES.maxBet,
+                );
+                changeBlackjackBet(nextBet);
+                if (nextBet === BLACKJACK_RULES.maxBet) {
+                  handleBlackjackDeal(nextBet);
+                }
               },
       }
     : undefined;
@@ -1379,16 +1410,22 @@ function Main() {
         label: blackjackRound.phase === "idle" ? "BET MAX" : "DOUBLE",
         disabled:
           blackjackRound.phase === "idle"
-            ? isRoundActive || !canAffordMaxBet
+            ? isRoundActive || !canAffordBlackjackMaxBet
             : !canBlackjackDouble,
         onActivate:
           blackjackRound.phase === "playing"
             ? handleBlackjackDouble
-            : () => changeBet(maxBet),
+            : () => {
+                changeBlackjackBet(BLACKJACK_RULES.maxBet);
+                handleBlackjackDeal(BLACKJACK_RULES.maxBet);
+              },
       }
     : undefined;
   const canDraw =
     !isBlackjackSelected && gameState === GAME_STATES.Awaiting_Holds;
+  const canAffordPrimaryBet = isBlackjackSelected
+    ? canAffordBlackjackBet
+    : canAffordBet;
   const primaryAction: PrimaryControlAction = {
     label: isBlackjackSelected
       ? blackjackRound.phase === "playing"
@@ -1403,12 +1440,12 @@ function Main() {
           ? isBlackjackDrawing
           : blackjackRound.phase === "dealer-turn" ||
             isRoundActive ||
-            !canAffordBet
+            !canAffordBlackjackBet
         : isDrawing || (canDraw ? false : !canAffordBet || isRoundActive),
     isFlashing:
       !isRoundActive &&
       (isBlackjackSelected || !canDraw) &&
-      canAffordBet,
+      canAffordPrimaryBet,
     onActivate: isBlackjackSelected
       ? blackjackRound.phase === "playing"
         ? handleBlackjackHit
@@ -1578,6 +1615,7 @@ function Main() {
       controls={
         <Controls
           currentBet={currentBet}
+          betDisplay={isBlackjackSelected ? blackjackBet : undefined}
           denomination={denomination}
           canBetMax={canAffordMaxBet}
           isRoundActive={isRoundActive}

@@ -22,6 +22,7 @@ export interface ControlButtonAction {
 
 interface ControlsProps {
   currentBet: BetAmount;
+  betDisplay?: number;
   denomination: Denomination;
   canBetMax: boolean;
   isRoundActive: boolean;
@@ -42,6 +43,7 @@ interface ControlsProps {
 
 function Controls({
   currentBet,
+  betDisplay,
   denomination,
   canBetMax,
   isRoundActive,
@@ -99,7 +101,7 @@ function Controls({
           />
         </div>
         <div className="controls--column">
-          <div className="bet">BET {currentBet}</div>
+          <div className="bet">BET {betDisplay ?? currentBet}</div>
           <div className="denom">
             <button
               aria-label="Change denomination"
