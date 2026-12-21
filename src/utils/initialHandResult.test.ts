@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { GAMES } from "../config/games";
 import { HAND_TYPES } from "../config/gameConfig";
 import { PICK_PAIRS_HAND_TYPES } from "../config/pickPairsConfig";
+import { ACES_BONUS_HAND_TYPES } from "../config/acesBonus";
 import { getInitialHandResult } from "./initialHandResult";
 
 function card(suit: number, rank: number): number {
@@ -41,5 +42,19 @@ describe("getInitialHandResult", () => {
     );
 
     expect(result).toBeNull();
+  });
+
+  it("evaluates a dealt Aces Bonus hand before holds", () => {
+    const result = getInitialHandResult(
+      GAMES["aces-bonus"],
+      [card(0, 14), card(1, 14), card(2, 14), card(3, 14), card(0, 7)],
+      1,
+    );
+
+    expect(result).toEqual({
+      rank: ACES_BONUS_HAND_TYPES.FOUR_ACES_ACE$X_OR_XACE$,
+      title: "4 ACES: ACE$- OR -ACE$",
+      payoutCredits: 500,
+    });
   });
 });

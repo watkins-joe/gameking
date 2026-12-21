@@ -79,7 +79,13 @@ export function isRoyalFlush(
   suits: readonly number[],
 ): boolean {
   return (
-    isFlush(suits) &&
-    [10, 11, 12, 13, 14].every((rank) => ranks.includes(rank))
+    isFlush(suits) && [10, 11, 12, 13, 14].every((rank) => ranks.includes(rank))
   );
+}
+
+export function isFourAcesBonus(ranks: readonly number[]): boolean {
+  const fourAcesAtLeft = ranks.slice(0, 4).every((rank) => rank === 14);
+  const fourAcesAtRight = ranks.slice(1, 5).every((rank) => rank === 14);
+
+  return fourAcesAtLeft || fourAcesAtRight;
 }

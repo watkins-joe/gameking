@@ -145,8 +145,7 @@ export const GAMES: Record<GameId, GameDefinition> = {
     handNames: ACES_BONUS_HAND_NAMES,
     payoutsPerBet: ACES_BONUS_PAYOUTS_PER_BET,
     evaluateHand: evaluateAcesBonusHand,
-    evaluateInitialHand: (cardIds) =>
-      evaluatePickPairsInitialHand("aces-bonus", cardIds),
+    evaluateInitialHand: evaluateAcesBonusHand,
     getCardAsset: getAcesBonusCardAsset,
   },
 };
