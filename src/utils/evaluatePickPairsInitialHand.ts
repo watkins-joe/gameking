@@ -3,6 +3,7 @@ import { HAND_TYPES } from "../config/gameConfig";
 import { PICK_PAIRS_DEUCES_WILD_HAND_TYPES } from "../config/pickPairsDeucesWildConfig";
 import { PICK_PAIRS_HAND_TYPES } from "../config/pickPairsConfig";
 import type { GameId, HandRank } from "../config/games";
+import { countRanks, getCardRanks } from "./handEvaluationUtils";
 
 const INITIAL_FACE_UP_CARD_COUNT = 4;
 const DECK_SIZE = 52;
@@ -68,7 +69,7 @@ function evaluateCandidateHand(
 function evaluateDoubleDoubleBonusCandidate(
   cardIds: readonly number[],
 ): HandRank | null {
-  const rankCounts = countRanks(cardIds);
+  const rankCounts = countRanks(getCardRanks(cardIds));
   if ([...rankCounts.values()].some((count) => count === 3)) {
     return HAND_TYPES.THREE_OF_A_KIND;
   }
@@ -86,7 +87,7 @@ function evaluateDeucesWildCandidate(
   cardIds: readonly number[],
 ): HandRank | null {
   const wildCount = cardIds.filter((cardId) => cardId % 13 === 0).length;
-  const rankCounts = countRanks(cardIds, true);
+  const rankCounts = countRanks(getCardRanks(cardIds), [2]);
   const highestKindCount =
     Math.max(0, ...rankCounts.values()) + wildCount;
   if (highestKindCount >= 3) return DEUCES_WILD_HAND_TYPES.THREE_OF_A_KIND;
@@ -125,15 +126,3 @@ function getHighestRank(
   return highestRank;
 }
 
-function countRanks(
-  cardIds: readonly number[],
-  excludeDeuces = false,
-): Map<number, number> {
-  const counts = new Map<number, number>();
-  for (const cardId of cardIds) {
-    const rank = (cardId % 13) + 2;
-    if (excludeDeuces && rank === 2) continue;
-    counts.set(rank, (counts.get(rank) ?? 0) + 1);
-  }
-  return counts;
-}

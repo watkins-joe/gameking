@@ -1,9 +1,22 @@
+import { evaluateAcesBonusHand } from "../utils/evaluateAcesBonusHand";
 import { evaluateDeucesWildHand } from "../utils/evaluateDeucesWildHand";
 import { evaluateHand } from "../utils/evaluateHands";
+import { evaluatePickPairsDeucesWildHand } from "../utils/evaluatePickPairsDeucesWildHand";
+import { evaluatePickPairsDoubleDoubleBonusHand } from "../utils/evaluatePickPairsDoubleDoubleBonusHand";
+import { evaluatePickPairsInitialHand } from "../utils/evaluatePickPairsInitialHand";
+import {
+  ACES_BONUS_HAND_DISPLAY_NAMES as ACES_BONUS_HAND_NAMES,
+  ACES_BONUS_PAYOUTS_PER_BET,
+} from "./acesBonus";
 import {
   DEUCES_WILD_HAND_DISPLAY_NAMES,
   DEUCES_WILD_PAYOUTS_PER_BET,
 } from "./deucesWildConfig";
+import {
+  HAND_DISPLAY_NAMES,
+  PAYOUTS_PER_BET,
+  type BetAmount,
+} from "./gameConfig";
 import {
   PICK_PAIRS_HAND_NAMES,
   PICK_PAIRS_PAYOUTS_PER_BET,
@@ -12,20 +25,13 @@ import {
   PICK_PAIRS_DEUCES_WILD_HAND_NAMES,
   PICK_PAIRS_DEUCES_WILD_PAYOUTS_PER_BET,
 } from "./pickPairsDeucesWildConfig";
-import { evaluatePickPairsDoubleDoubleBonusHand } from "../utils/evaluatePickPairsDoubleDoubleBonusHand";
-import { evaluatePickPairsDeucesWildHand } from "../utils/evaluatePickPairsDeucesWildHand";
-import { evaluatePickPairsInitialHand } from "../utils/evaluatePickPairsInitialHand";
-import {
-  HAND_DISPLAY_NAMES,
-  PAYOUTS_PER_BET,
-  type BetAmount,
-} from "./gameConfig";
 
 export type GameId =
   | "double-double-bonus"
   | "deuces-wild-double-bonus"
   | "pick-a-pair-double-double-bonus"
-  | "pick-a-pair-deuces-wild";
+  | "pick-a-pair-deuces-wild"
+  | "aces-bonus";
 export const BLACKJACK_GAME_ID = "blackjack";
 export type SelectedGameId = GameId | typeof BLACKJACK_GAME_ID;
 export type HandRank = string;
@@ -65,6 +71,17 @@ function getDeucesWildCardAsset(cardId: number): CardAsset {
   return {
     src: `/assets/cards/${filename}`,
     alt: isDeuce ? "Wild Deuce" : "Card Face",
+  };
+}
+
+export function getAcesBonusCardAsset(cardId: number): CardAsset {
+  const isAce = cardId % 13 === 12;
+  const filename = isAce
+    ? `${cardId}-AB.png`
+    : `${String(cardId).padStart(2, "0")}.png`;
+  return {
+    src: `/assets/cards/${filename}`,
+    alt: isAce ? "Bonus Ace" : "Card Face",
   };
 }
 
@@ -119,5 +136,17 @@ export const GAMES: Record<GameId, GameDefinition> = {
     evaluateInitialHand: (cardIds) =>
       evaluatePickPairsInitialHand("pick-a-pair-deuces-wild", cardIds),
     getCardAsset: getDeucesWildCardAsset,
+  },
+  "aces-bonus": {
+    id: "aces-bonus",
+    name: "ACE$ BONUS",
+    image: "AB.png",
+    playMode: "draw",
+    handNames: ACES_BONUS_HAND_NAMES,
+    payoutsPerBet: ACES_BONUS_PAYOUTS_PER_BET,
+    evaluateHand: evaluateAcesBonusHand,
+    evaluateInitialHand: (cardIds) =>
+      evaluatePickPairsInitialHand("aces-bonus", cardIds),
+    getCardAsset: getAcesBonusCardAsset,
   },
 };

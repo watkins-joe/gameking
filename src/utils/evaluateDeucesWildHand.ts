@@ -1,10 +1,10 @@
 import { DEUCES_WILD_HAND_TYPES as HAND } from "../config/deucesWildConfig";
+import { countRanks, validateFiveCardHand } from "./handEvaluationUtils";
 
 type DeucesWildHand =
   (typeof HAND)[keyof typeof HAND] | "high_card";
 
 const CARD_COUNT = 5;
-const SUIT_COUNT = 4;
 const RANKS_PER_SUIT = 13;
 const ACE = 14;
 const STRAIGHT_SEQUENCES: readonly (readonly number[])[] = [
@@ -23,22 +23,7 @@ const STRAIGHT_SEQUENCES: readonly (readonly number[])[] = [
 export function evaluateDeucesWildHand(
   cardIds: readonly number[],
 ): DeucesWildHand {
-  if (cardIds.length !== CARD_COUNT) {
-    throw new RangeError(`A poker hand must contain exactly ${CARD_COUNT} cards.`);
-  }
-  if (
-    cardIds.some(
-      (cardId) =>
-        !Number.isInteger(cardId) ||
-        cardId < 0 ||
-        cardId >= SUIT_COUNT * RANKS_PER_SUIT,
-    )
-  ) {
-    throw new RangeError("Card IDs must be integers from 0 through 51.");
-  }
-  if (new Set(cardIds).size !== CARD_COUNT) {
-    throw new Error("A poker hand cannot contain duplicate cards.");
-  }
+  validateFiveCardHand(cardIds);
 
   const cards = cardIds.map((cardId) => ({
     rank: (cardId % RANKS_PER_SUIT) + 2,
@@ -48,10 +33,7 @@ export function evaluateDeucesWildHand(
   const naturalCards = cards.filter(({ rank }) => rank !== 2);
   const naturalRanks = naturalCards.map(({ rank }) => rank);
   const naturalSuits = naturalCards.map(({ suit }) => suit);
-  const rankCounts = new Map<number, number>();
-  for (const rank of naturalRanks) {
-    rankCounts.set(rank, (rankCounts.get(rank) ?? 0) + 1);
-  }
+  const rankCounts = countRanks(naturalRanks);
 
   const isNaturalRoyalFlush =
     wildCount === 0 &&

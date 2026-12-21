@@ -1,0 +1,18 @@
+import { describe, expect, it } from "vitest";
+import { GAMES } from "./games";
+
+describe("Aces Bonus card assets", () => {
+  it.each([12, 25, 38, 51])("uses the bonus asset for ace card %i", (cardId) => {
+    expect(GAMES["aces-bonus"].getCardAsset(cardId)).toEqual({
+      src: `/assets/cards/${cardId}-AB.png`,
+      alt: "Bonus Ace",
+    });
+  });
+
+  it("does not treat card 48 as an ace", () => {
+    expect(GAMES["aces-bonus"].getCardAsset(48)).toEqual({
+      src: "/assets/cards/48.png",
+      alt: "Card Face",
+    });
+  });
+});
