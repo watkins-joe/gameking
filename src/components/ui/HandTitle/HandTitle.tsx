@@ -14,8 +14,7 @@ function HandTitle({ gameState, title }: HandTitleProps) {
     (gameState === GAME_STATES.Awaiting_Holds ||
       gameState === GAME_STATES.Awaiting_Stack_Selection) &&
     title.length > 0;
-  const isResolvedWin =
-    gameState === GAME_STATES.Game_Over && title.length > 0;
+  const isResolvedWin = gameState === GAME_STATES.Game_Over && title.length > 0;
   const isWinningHand = isInitialWin || isResolvedWin;
 
   useLayoutEffect(() => {
@@ -57,9 +56,9 @@ function HandTitle({ gameState, title }: HandTitleProps) {
               ? "credit-meter hand-rank"
               : ""
         }
-        data-text={isResolvedWin ? title.toUpperCase() : undefined}
+        data-text={isResolvedWin ? title : undefined}
       >
-        {title.toUpperCase()}
+        {title}
       </span>
     </div>
   );
