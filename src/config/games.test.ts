@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import { GAMES } from "./games";
 
 describe("Aces Bonus card assets", () => {
+  it("uses the supplied Pay the Aces Double Bonus logo", () => {
+    expect(GAMES["pay-the-aces-double-bonus"].image).toBe("PTADB.png");
+  });
+
   it.each([12, 25, 38, 51])("uses the bonus asset for ace card %i", (cardId) => {
     expect(GAMES["aces-bonus"].getCardAsset(cardId)).toEqual({
       src: `/assets/cards/${cardId}-AB.png`,

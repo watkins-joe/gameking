@@ -6,45 +6,87 @@ interface PaytableProps {
   game: GameDefinition;
   activeBet: BetAmount | null;
   winningHand: HandRank | null;
+  bonusWinningHand: HandRank | null;
 }
 
-function Paytable({ game, activeBet, winningHand }: PaytableProps) {
-  const payoutHands = Object.keys(game.handNames);
+interface PaytableGridProps {
+  handNames: Readonly<Record<HandRank, string>>;
+  payoutsPerBet: GameDefinition["payoutsPerBet"];
+  activeBet: BetAmount | null;
+  winningHand: HandRank | null;
+}
 
+function PaytableGrid({
+  handNames,
+  payoutsPerBet,
+  activeBet,
+  winningHand,
+}: PaytableGridProps) {
+  const payoutHands = Object.keys(handNames);
   return (
-    <div className="paytable">
-      <div className="paytable-columns">
-        <div className="paytable-column paytable-hands">
-          {payoutHands.map((hand) => (
-            <div className="paytable-hand" key={hand}>
-              <span className={winningHand === hand ? "is-winning" : ""}>
-                {game.handNames[hand]}
-              </span>
-              <span className="paytable-leader" aria-hidden="true" />
-            </div>
-          ))}
-        </div>
-        {BETTING_OPTIONS.map((bet) => (
-          <div
-            className={`paytable-column${activeBet === bet ? " is-active-bet" : ""}`}
-            key={bet}
-          >
-            {payoutHands.map((hand) => (
-              <div
-                className={`paytable-payout${
-                  winningHand === hand && activeBet === bet
-                    ? " is-winning"
-                    : ""
-                }`}
-                key={hand}
-              >
-                {game.payoutsPerBet[bet][hand]}
-              </div>
-            ))}
+    <div className="paytable-columns">
+      <div className="paytable-column paytable-hands">
+        {payoutHands.map((hand) => (
+          <div className="paytable-hand" key={hand}>
+            <span className={winningHand === hand ? "is-winning" : ""}>
+              {handNames[hand]}
+            </span>
+            <span className="paytable-leader" aria-hidden="true" />
           </div>
         ))}
       </div>
+      {BETTING_OPTIONS.map((bet) => (
+        <div
+          className={`paytable-column${activeBet === bet ? " is-active-bet" : ""}`}
+          key={bet}
+        >
+          {payoutHands.map((hand) => (
+            <div
+              className={`paytable-payout${
+                winningHand === hand && activeBet === bet
+                  ? " is-winning"
+                  : ""
+              }`}
+              key={hand}
+            >
+              {payoutsPerBet[bet][hand]}
+            </div>
+          ))}
+        </div>
+      ))}
     </div>
+  );
+}
+
+function Paytable({
+  game,
+  activeBet,
+  winningHand,
+  bonusWinningHand,
+}: PaytableProps) {
+  const bonusPaytable = game.initialBonusPaytable;
+  return (
+    <>
+      <div className="paytable">
+        <PaytableGrid
+          handNames={game.handNames}
+          payoutsPerBet={game.payoutsPerBet}
+          activeBet={activeBet}
+          winningHand={winningHand}
+        />
+      </div>
+      {bonusPaytable !== undefined && (
+        <div className="paytable paytable--bonus">
+          <div className="paytable-title">{bonusPaytable.title}</div>
+          <PaytableGrid
+            handNames={bonusPaytable.handNames}
+            payoutsPerBet={bonusPaytable.payoutsPerBet}
+            activeBet={activeBet}
+            winningHand={bonusWinningHand}
+          />
+        </div>
+      )}
+    </>
   );
 }
 

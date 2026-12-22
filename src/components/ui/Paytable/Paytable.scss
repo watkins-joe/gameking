@@ -70,4 +70,17 @@
   .paytable-payout.is-winning {
     color: #fff;
   }
+
+  &.paytable--bonus {
+    font-size: 0.7rem;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .paytable-title {
+    padding: 0.1rem 0.15rem;
+    border-bottom: 1px solid #ffde02;
+    font-weight: bold;
+    text-align: center;
+  }
 }

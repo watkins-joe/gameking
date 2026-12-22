@@ -1,6 +1,10 @@
 import { evaluateAcesBonusHand } from "../utils/evaluateAcesBonusHand";
 import { evaluateDeucesWildHand } from "../utils/evaluateDeucesWildHand";
 import { evaluateHand } from "../utils/evaluateHands";
+import {
+  evaluatePayTheAcesDoubleBonusHand,
+  evaluatePayTheAcesDoubleBonusInitialBonus,
+} from "../utils/evaluatePayTheAcesDoubleBonusHand";
 import { evaluatePickPairsDeucesWildHand } from "../utils/evaluatePickPairsDeucesWildHand";
 import { evaluatePickPairsDoubleDoubleBonusHand } from "../utils/evaluatePickPairsDoubleDoubleBonusHand";
 import { evaluatePickPairsInitialHand } from "../utils/evaluatePickPairsInitialHand";
@@ -8,6 +12,12 @@ import {
   ACES_BONUS_HAND_DISPLAY_NAMES as ACES_BONUS_HAND_NAMES,
   ACES_BONUS_PAYOUTS_PER_BET,
 } from "./acesBonus";
+import {
+  PAY_THE_ACES_BONUS_HAND_NAMES,
+  PAY_THE_ACES_BONUS_PAYOUTS_PER_BET,
+  PAY_THE_ACES_HAND_NAMES,
+  PAY_THE_ACES_PAYOUTS_PER_BET,
+} from "./payTheAcesDoubleBonus";
 import {
   DEUCES_WILD_HAND_DISPLAY_NAMES,
   DEUCES_WILD_PAYOUTS_PER_BET,
@@ -31,7 +41,8 @@ export type GameId =
   | "deuces-wild-double-bonus"
   | "pick-a-pair-double-double-bonus"
   | "pick-a-pair-deuces-wild"
-  | "aces-bonus";
+  | "aces-bonus"
+  | "pay-the-aces-double-bonus";
 export const BLACKJACK_GAME_ID = "blackjack";
 export type SelectedGameId = GameId | typeof BLACKJACK_GAME_ID;
 export type HandRank = string;
@@ -53,6 +64,12 @@ export interface GameDefinition {
   playMode: GamePlayMode;
   handNames: Readonly<Record<HandRank, string>>;
   payoutsPerBet: GamePayoutTable;
+  initialBonusPaytable?: {
+    title: string;
+    handNames: Readonly<Record<HandRank, string>>;
+    payoutsPerBet: GamePayoutTable;
+    evaluateInitialHand: (cardIds: readonly number[]) => HandRank | null;
+  };
   evaluateHand: (cardIds: readonly number[]) => HandRank;
   evaluateInitialHand: (cardIds: readonly number[]) => HandRank | null;
   getCardAsset: (cardId: number) => CardAsset;
@@ -147,5 +164,22 @@ export const GAMES: Record<GameId, GameDefinition> = {
     evaluateHand: evaluateAcesBonusHand,
     evaluateInitialHand: evaluateAcesBonusHand,
     getCardAsset: getAcesBonusCardAsset,
+  },
+  "pay-the-aces-double-bonus": {
+    id: "pay-the-aces-double-bonus",
+    name: "PAY THE ACES DOUBLE BONUS",
+    image: "PTADB.png",
+    playMode: "draw",
+    handNames: PAY_THE_ACES_HAND_NAMES,
+    payoutsPerBet: PAY_THE_ACES_PAYOUTS_PER_BET,
+    initialBonusPaytable: {
+      title: "PAY THE ACES BONUSES",
+      handNames: PAY_THE_ACES_BONUS_HAND_NAMES,
+      payoutsPerBet: PAY_THE_ACES_BONUS_PAYOUTS_PER_BET,
+      evaluateInitialHand: evaluatePayTheAcesDoubleBonusInitialBonus,
+    },
+    evaluateHand: evaluatePayTheAcesDoubleBonusHand,
+    evaluateInitialHand: evaluatePayTheAcesDoubleBonusHand,
+    getCardAsset: getStandardCardAsset,
   },
 };

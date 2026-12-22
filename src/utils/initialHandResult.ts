@@ -21,3 +21,21 @@ export function getInitialHandResult(
 
   return { rank, title, payoutCredits };
 }
+
+export function getInitialBonusResult(
+  game: GameDefinition,
+  cardIds: readonly number[],
+  bet: BetAmount,
+): InitialHandResult | null {
+  const bonusPaytable = game.initialBonusPaytable;
+  if (bonusPaytable === undefined) return null;
+
+  const rank = bonusPaytable.evaluateInitialHand(cardIds);
+  if (rank === null) return null;
+
+  const payoutCredits = bonusPaytable.payoutsPerBet[bet][rank];
+  const title = bonusPaytable.handNames[rank];
+  if (payoutCredits === undefined || title === undefined) return null;
+
+  return { rank, title, payoutCredits };
+}

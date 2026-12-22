@@ -61,7 +61,10 @@ import {
   shouldDealerHit,
   type BlackjackPlayerHand,
 } from "../../../utils/blackjack";
-import { getInitialHandResult } from "../../../utils/initialHandResult";
+import {
+  getInitialBonusResult,
+  getInitialHandResult,
+} from "../../../utils/initialHandResult";
 import {
   recordGameHandStarted,
   recordGamePayout,
@@ -206,6 +209,10 @@ function Main() {
   const [isCreditsMode, setIsCreditsMode] = useState(false);
   const [soundVolume, setSoundVolume] = useState(getInitialSoundVolume);
   const [handTrace, setHandTrace] = useState<HandTrace | null>(null);
+  const [initialBonusHand, setInitialBonusHand] = useState<{
+    gameId: GameId;
+    rank: HandRank;
+  } | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [isBetting, setIsBetting] = useState(false);
   const [blackjackRound, setBlackjackRound] = useState(
@@ -1137,6 +1144,7 @@ function Main() {
     dispatch(setHandResult(null));
     dispatch(setPickPairsRound(null));
     setHandTrace(null);
+    setInitialBonusHand(null);
     dispatch(setGameState(GAME_STATES.Game_Over));
     dispatch(setHandState(INITIAL_HAND_STATE.map((card) => ({ ...card }))));
 
@@ -1194,16 +1202,33 @@ function Main() {
       }));
 
       showCards(dealtCards, () => {
+        const dealtCardIds = dealtCards.map((card) => card.cardId);
         const result = getInitialHandResult(
           selectedGame,
-          dealtCards.map((card) => card.cardId),
+          dealtCardIds,
+          bet,
+        );
+        const bonusResult = getInitialBonusResult(
+          selectedGame,
+          dealtCardIds,
           bet,
         );
         recordHandTrace("deal", dealtCards, selectedGame, result);
-        if (result && result.payoutCredits > 0) {
+        if (bonusResult !== null) {
+          const payoutCents =
+            bonusResult.payoutCredits * denominationValueCents;
+          setInitialBonusHand({
+            gameId: selectedGame.id,
+            rank: bonusResult.rank,
+          });
+          trackGamePayout(selectedGame.id, payoutCents);
+          dispatch(adjustBalanceCents(payoutCents));
+          countUpPayout(bonusResult.payoutCredits, payoutCents);
+        }
+        if ((result && result.payoutCredits > 0) || bonusResult !== null) {
           soundManager.play("win");
         }
-        dispatch(setHandResult(result));
+        dispatch(setHandResult(result ?? bonusResult));
         dispatch(setGameState(GAME_STATES.Awaiting_Holds));
       });
     };
@@ -1381,6 +1406,7 @@ function Main() {
     setIsGameKingVolumeModalOpen(false);
     setIsPlayCreditsVisible(false);
     dispatch(setSelectedGameId(gameId));
+    setInitialBonusHand(null);
     dispatch(setHandResult(null));
     dispatch(setPickPairsRound(null));
     setHandTrace(null);
@@ -1607,6 +1633,11 @@ function Main() {
               game={selectedGame}
               activeBet={activeBetColumn}
               winningHand={handResult?.rank ?? null}
+              bonusWinningHand={
+                initialBonusHand?.gameId === selectedGame.id
+                  ? initialBonusHand.rank
+                  : null
+              }
             />
             <HandTitle gameState={gameState} title={handResult?.title ?? ""} />
             {selectedGame.playMode === "pick-pairs" ? (
