@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import { DENOMINATIONS, type Denomination } from "../../../config/gameConfig";
 import GameKingMenuTab from "../GameKingMenuTab/GameKingMenuTab";
 import "./GameKingMenu.scss";
@@ -46,9 +46,19 @@ function GameKingMenu<TGameId extends string>({
     setActiveCategory(category);
   }
 
+  function handleBackdropClick(event: MouseEvent<HTMLDivElement>) {
+    if (event.target === event.currentTarget) onClose();
+  }
+
   return (
-    <div className="gamekingmenu--backdrop">
-      <div className="gamekingmenu--wrapper">
+    <div
+      className="gamekingmenu--backdrop"
+      onClick={handleBackdropClick}
+    >
+      <div
+        className="gamekingmenu--wrapper"
+        onClick={handleBackdropClick}
+      >
         <div className="gamekingmenu--categories">
           <GameKingMenuTab
             isActive={activeCategory === "poker"}
