@@ -10,7 +10,6 @@ import "./Controls.scss";
 export interface PrimaryControlAction {
   label: string;
   disabled: boolean;
-  visuallyDisabled?: boolean;
   isFlashing: boolean;
   onActivate: () => void;
 }
@@ -125,7 +124,6 @@ function Controls({
           />
           <Button
             disabled={isBetting || primaryAction.disabled}
-            visuallyDisabled={primaryAction.visuallyDisabled}
             text={primaryAction.label}
             isFlashing={primaryAction.isFlashing}
             onButtonClick={primaryAction.onActivate}

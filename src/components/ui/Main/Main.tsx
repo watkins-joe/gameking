@@ -1561,7 +1561,6 @@ function Main() {
             : canDraw
               ? false
               : !canAffordBet || isRoundActive),
-    visuallyDisabled: isCountingPayout,
     isFlashing:
       !isRoundActive &&
       (isBlackjackSelected || !canDraw) &&
