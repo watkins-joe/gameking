@@ -19,4 +19,8 @@ describe("Aces Bonus card assets", () => {
       alt: "Card Face",
     });
   });
+
+  it("registers Royal Aces Bonus with its supplied logo", () => {
+    expect(GAMES["royal-aces-bonus"].image).toBe("RAB.png");
+  });
 });

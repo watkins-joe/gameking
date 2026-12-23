@@ -8,16 +8,11 @@ import {
 import { evaluatePickPairsDeucesWildHand } from "../utils/evaluatePickPairsDeucesWildHand";
 import { evaluatePickPairsDoubleDoubleBonusHand } from "../utils/evaluatePickPairsDoubleDoubleBonusHand";
 import { evaluatePickPairsInitialHand } from "../utils/evaluatePickPairsInitialHand";
+import { evaluateRoyalAcesBonusHand } from "../utils/evaluateRoyalAcesBonusHand";
 import {
   ACES_BONUS_HAND_DISPLAY_NAMES as ACES_BONUS_HAND_NAMES,
   ACES_BONUS_PAYOUTS_PER_BET,
 } from "./acesBonus";
-import {
-  PAY_THE_ACES_BONUS_HAND_NAMES,
-  PAY_THE_ACES_BONUS_PAYOUTS_PER_BET,
-  PAY_THE_ACES_HAND_NAMES,
-  PAY_THE_ACES_PAYOUTS_PER_BET,
-} from "./payTheAcesDoubleBonus";
 import {
   DEUCES_WILD_HAND_DISPLAY_NAMES,
   DEUCES_WILD_PAYOUTS_PER_BET,
@@ -27,6 +22,16 @@ import {
   PAYOUTS_PER_BET,
   type BetAmount,
 } from "./gameConfig";
+import {
+  PAY_THE_ACES_BONUS_HAND_NAMES,
+  PAY_THE_ACES_BONUS_PAYOUTS_PER_BET,
+  PAY_THE_ACES_HAND_NAMES,
+  PAY_THE_ACES_PAYOUTS_PER_BET,
+} from "./payTheAcesDoubleBonus";
+import {
+  ROYAL_ACES_BONUS_HAND_NAMES,
+  ROYAL_ACES_PAYOUTS_PER_BET,
+} from "./royalAcesBonus";
 import {
   PICK_PAIRS_HAND_NAMES,
   PICK_PAIRS_PAYOUTS_PER_BET,
@@ -42,7 +47,8 @@ export type GameId =
   | "pick-a-pair-double-double-bonus"
   | "pick-a-pair-deuces-wild"
   | "aces-bonus"
-  | "pay-the-aces-double-bonus";
+  | "pay-the-aces-double-bonus"
+  | "royal-aces-bonus";
 export const BLACKJACK_GAME_ID = "blackjack";
 export type SelectedGameId = GameId | typeof BLACKJACK_GAME_ID;
 export type HandRank = string;
@@ -180,6 +186,17 @@ export const GAMES: Record<GameId, GameDefinition> = {
     },
     evaluateHand: evaluatePayTheAcesDoubleBonusHand,
     evaluateInitialHand: evaluatePayTheAcesDoubleBonusHand,
+    getCardAsset: getStandardCardAsset,
+  },
+  "royal-aces-bonus": {
+    id: "royal-aces-bonus",
+    name: "ROYAL ACES BONUS",
+    image: "RAB.png",
+    playMode: "draw",
+    handNames: ROYAL_ACES_BONUS_HAND_NAMES,
+    payoutsPerBet: ROYAL_ACES_PAYOUTS_PER_BET,
+    evaluateHand: evaluateRoyalAcesBonusHand,
+    evaluateInitialHand: evaluateRoyalAcesBonusHand,
     getCardAsset: getStandardCardAsset,
   },
 };
