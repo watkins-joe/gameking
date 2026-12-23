@@ -65,6 +65,7 @@ import {
   getInitialBonusResult,
   getInitialHandResult,
 } from "../../../utils/initialHandResult";
+import { getPayoutCountUpProgress } from "../../../utils/payoutCountUp";
 import {
   recordGameHandStarted,
   recordGamePayout,
@@ -167,22 +168,6 @@ function isValidBlackjackBet(bet: number): boolean {
   );
 }
 
-const COUNT_UP_TIERS = [
-  { upTo: 100, creditsPerSecond: 16 },
-  { upTo: 500, creditsPerSecond: 40 }, // placeholder
-  { upTo: 2000, creditsPerSecond: 70 }, // placeholder
-  { upTo: Infinity, creditsPerSecond: 169 }, // royal flush range
-];
-
-function getCountUpCreditsPerSecond(totalCredits: number) {
-  return COUNT_UP_TIERS.find((t) => totalCredits <= t.upTo)!.creditsPerSecond;
-}
-
-function getPayoutCountUpProgress(elapsedMs: number, totalCredits: number) {
-  const rate = getCountUpCreditsPerSecond(totalCredits);
-  return Math.min(1, (elapsedMs * rate) / 1000 / totalCredits);
-}
-
 function getInitialSoundVolume(): number {
   try {
     return loadSoundVolume(window.localStorage);
@@ -238,6 +223,7 @@ function Main() {
   const dealTimeoutRef = useRef<number | null>(null);
   const blackjackTimeoutRef = useRef<number | null>(null);
   const payoutAnimationFrameRef = useRef<number | null>(null);
+  const finishPayoutCountUpRef = useRef<(() => void) | null>(null);
   const resetConfirmationTimeoutRef = useRef<number | null>(null);
   const [isResetConfirmationActive, setIsResetConfirmationActive] =
     useState(false);
@@ -288,6 +274,7 @@ function Main() {
       if (payoutAnimationFrameRef.current !== null) {
         cancelAnimationFrame(payoutAnimationFrameRef.current);
       }
+      finishPayoutCountUpRef.current = null;
       if (resetConfirmationTimeoutRef.current !== null) {
         window.clearTimeout(resetConfirmationTimeoutRef.current);
       }
@@ -543,17 +530,35 @@ function Main() {
         payoutCents,
       });
       dispatch(setWinCredits(0));
+      finishPayoutCountUpRef.current = null;
       setIsCountingPayout(false);
       return;
     }
     if (payoutCents === 0) {
       dispatch(setWinCredits(0));
+      finishPayoutCountUpRef.current = null;
       setIsCountingPayout(false);
       return;
     }
 
     const startingBalanceCents = displayBalanceRef.current;
     const startTime = performance.now();
+    const finishCountUp = (returnToGameOver: boolean) => {
+      if (payoutAnimationFrameRef.current !== null) {
+        cancelAnimationFrame(payoutAnimationFrameRef.current);
+      }
+      payoutAnimationFrameRef.current = null;
+      finishPayoutCountUpRef.current = null;
+      soundManager.stopLoop();
+      displayBalanceRef.current = startingBalanceCents + payoutCents;
+      dispatch(setDisplayBalanceCents(displayBalanceRef.current));
+      dispatch(setWinCredits(payoutCredits));
+      if (returnToGameOver) {
+        dispatch(setGameState(GAME_STATES.Game_Over));
+      }
+      setIsCountingPayout(false);
+    };
+    finishPayoutCountUpRef.current = () => finishCountUp(true);
     setIsCountingPayout(true);
     soundManager.playLoop();
 
@@ -572,12 +577,7 @@ function Main() {
       if (progress < 1) {
         payoutAnimationFrameRef.current = requestAnimationFrame(countUp);
       } else {
-        payoutAnimationFrameRef.current = null;
-        soundManager.stopLoop();
-        displayBalanceRef.current = startingBalanceCents + payoutCents;
-        dispatch(setDisplayBalanceCents(displayBalanceRef.current));
-        dispatch(setWinCredits(payoutCredits));
-        setIsCountingPayout(false);
+        finishCountUp(false);
       }
     };
 
@@ -1553,20 +1553,28 @@ function Main() {
         ? blackjackRound.phase === "playing"
           ? isBlackjackDrawing
           : blackjackRound.phase === "dealer-turn" ||
-            isRoundActive ||
-            !canAffordBlackjackBet
-        : isDrawing || (canDraw ? false : !canAffordBet || isRoundActive),
+            (!isCountingPayout &&
+              (isRoundActive || !canAffordBlackjackBet))
+        : isDrawing ||
+          (isCountingPayout
+            ? false
+            : canDraw
+              ? false
+              : !canAffordBet || isRoundActive),
+    visuallyDisabled: isCountingPayout,
     isFlashing:
       !isRoundActive &&
       (isBlackjackSelected || !canDraw) &&
       canAffordPrimaryBet,
-    onActivate: isBlackjackSelected
-      ? blackjackRound.phase === "playing"
-        ? handleBlackjackHit
-        : () => handleBlackjackDeal()
-      : canDraw
-        ? handleDraw
-        : () => handleDeal(),
+    onActivate: isCountingPayout
+      ? () => finishPayoutCountUpRef.current?.()
+      : isBlackjackSelected
+        ? blackjackRound.phase === "playing"
+          ? handleBlackjackHit
+          : () => handleBlackjackDeal()
+        : canDraw
+          ? handleDraw
+          : () => handleDeal(),
   };
 
   return (
