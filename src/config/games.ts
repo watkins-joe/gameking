@@ -9,6 +9,7 @@ import { evaluatePickPairsDeucesWildHand } from "../utils/evaluatePickPairsDeuce
 import { evaluatePickPairsDoubleDoubleBonusHand } from "../utils/evaluatePickPairsDoubleDoubleBonusHand";
 import { evaluatePickPairsInitialHand } from "../utils/evaluatePickPairsInitialHand";
 import { evaluateRoyalAcesBonusHand } from "../utils/evaluateRoyalAcesBonusHand";
+import { evaluateSuperAcesBonusHand } from "../utils/evaluateSuperAcesBonusHand";
 import {
   ACES_BONUS_HAND_DISPLAY_NAMES as ACES_BONUS_HAND_NAMES,
   ACES_BONUS_PAYOUTS_PER_BET,
@@ -20,7 +21,8 @@ import {
 import {
   HAND_DISPLAY_NAMES,
   PAYOUTS_PER_BET,
-  type BetAmount,
+  SUPER_ACES_BETTING_OPTIONS,
+  type GameBetAmount,
 } from "./gameConfig";
 import {
   PAY_THE_ACES_BONUS_HAND_NAMES,
@@ -40,6 +42,10 @@ import {
   PICK_PAIRS_DEUCES_WILD_HAND_NAMES,
   PICK_PAIRS_DEUCES_WILD_PAYOUTS_PER_BET,
 } from "./pickPairsDeucesWildConfig";
+import {
+  SUPER_ACES_BONUS_HAND_NAMES,
+  SUPER_ACES_PAYOUTS_PER_BET,
+} from "./superAcesBonus";
 
 export type GameId =
   | "double-double-bonus"
@@ -48,14 +54,14 @@ export type GameId =
   | "pick-a-pair-deuces-wild"
   | "aces-bonus"
   | "pay-the-aces-double-bonus"
-  | "royal-aces-bonus";
+  | "royal-aces-bonus"
+  | "super-aces-bonus";
 export const BLACKJACK_GAME_ID = "blackjack";
 export type SelectedGameId = GameId | typeof BLACKJACK_GAME_ID;
 export type HandRank = string;
 export type GamePlayMode = "draw" | "pick-pairs";
-export type GamePayoutTable = Record<
-  BetAmount,
-  Readonly<Record<HandRank, number>>
+export type GamePayoutTable = Partial<
+  Record<GameBetAmount, Readonly<Record<HandRank, number>>>
 >;
 
 export interface CardAsset {
@@ -68,6 +74,7 @@ export interface GameDefinition {
   name: string;
   image: string;
   playMode: GamePlayMode;
+  bettingOptions?: readonly GameBetAmount[];
   handNames: Readonly<Record<HandRank, string>>;
   payoutsPerBet: GamePayoutTable;
   initialBonusPaytable?: {
@@ -197,6 +204,18 @@ export const GAMES: Record<GameId, GameDefinition> = {
     payoutsPerBet: ROYAL_ACES_PAYOUTS_PER_BET,
     evaluateHand: evaluateRoyalAcesBonusHand,
     evaluateInitialHand: evaluateRoyalAcesBonusHand,
+    getCardAsset: getStandardCardAsset,
+  },
+  "super-aces-bonus": {
+    id: "super-aces-bonus",
+    name: "SUPER ACES BONUS",
+    image: "SAB.png",
+    playMode: "draw",
+    bettingOptions: SUPER_ACES_BETTING_OPTIONS,
+    handNames: SUPER_ACES_BONUS_HAND_NAMES,
+    payoutsPerBet: SUPER_ACES_PAYOUTS_PER_BET,
+    evaluateHand: evaluateSuperAcesBonusHand,
+    evaluateInitialHand: evaluateSuperAcesBonusHand,
     getCardAsset: getStandardCardAsset,
   },
 };

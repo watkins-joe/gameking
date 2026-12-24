@@ -1,6 +1,13 @@
 export const BETTING_OPTIONS = [1, 2, 3, 4, 5] as const;
 export const DEFAULT_BETTING_INDEX = 0;
 export type BetAmount = (typeof BETTING_OPTIONS)[number];
+export const SUPER_ACES_BETTING_OPTIONS = [
+  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21,
+  22, 23, 24, 25,
+] as const;
+export type GameBetAmount =
+  | BetAmount
+  | (typeof SUPER_ACES_BETTING_OPTIONS)[number];
 
 export const COMMON_HAND_TYPES = Object.freeze({
   ROYAL_FLUSH: "royal_flush",

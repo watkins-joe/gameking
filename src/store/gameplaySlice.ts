@@ -3,7 +3,7 @@ import {
   BETTING_OPTIONS,
   DEFAULT_BETTING_INDEX,
   GAME_STATES,
-  type BetAmount,
+  type GameBetAmount,
   type Denomination,
   type GameState,
 } from "../config/gameConfig";
@@ -30,7 +30,7 @@ export interface HandResult {
 export interface GameplayState {
   selectedGameId: SelectedGameId;
   denomination: Denomination;
-  currentBet: BetAmount;
+  currentBet: GameBetAmount;
   balanceCents: number;
   displayBalanceCents: number;
   winCredits: number;
@@ -65,7 +65,7 @@ const gameplaySlice = createSlice({
     setDenomination(state, action: PayloadAction<Denomination>) {
       state.denomination = action.payload;
     },
-    setCurrentBet(state, action: PayloadAction<BetAmount>) {
+    setCurrentBet(state, action: PayloadAction<GameBetAmount>) {
       state.currentBet = action.payload;
     },
     setBalanceCents(state, action: PayloadAction<number>) {

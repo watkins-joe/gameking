@@ -1,4 +1,4 @@
-import type { BetAmount } from "../config/gameConfig";
+import type { GameBetAmount } from "../config/gameConfig";
 import type { GameDefinition, HandRank } from "../config/games";
 
 export interface InitialHandResult {
@@ -10,12 +10,14 @@ export interface InitialHandResult {
 export function getInitialHandResult(
   game: GameDefinition,
   cardIds: readonly number[],
-  bet: BetAmount,
+  bet: GameBetAmount,
 ): InitialHandResult | null {
   const rank = game.evaluateInitialHand(cardIds);
   if (rank === null) return null;
 
-  const payoutCredits = game.payoutsPerBet[bet][rank];
+  const payoutsForBet = game.payoutsPerBet[bet];
+  if (payoutsForBet === undefined) return null;
+  const payoutCredits = payoutsForBet[rank];
   const title = game.handNames[rank];
   if (payoutCredits === undefined || title === undefined) return null;
 
@@ -25,7 +27,7 @@ export function getInitialHandResult(
 export function getInitialBonusResult(
   game: GameDefinition,
   cardIds: readonly number[],
-  bet: BetAmount,
+  bet: GameBetAmount,
 ): InitialHandResult | null {
   const bonusPaytable = game.initialBonusPaytable;
   if (bonusPaytable === undefined) return null;
@@ -33,7 +35,9 @@ export function getInitialBonusResult(
   const rank = bonusPaytable.evaluateInitialHand(cardIds);
   if (rank === null) return null;
 
-  const payoutCredits = bonusPaytable.payoutsPerBet[bet][rank];
+  const payoutsForBet = bonusPaytable.payoutsPerBet[bet];
+  if (payoutsForBet === undefined) return null;
+  const payoutCredits = payoutsForBet[rank];
   const title = bonusPaytable.handNames[rank];
   if (payoutCredits === undefined || title === undefined) return null;
 

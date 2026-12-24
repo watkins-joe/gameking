@@ -1,7 +1,7 @@
 import {
   BETTING_OPTIONS,
   DENOMINATIONS,
-  type BetAmount,
+  type GameBetAmount,
   type Denomination,
 } from "../../../config/gameConfig";
 import Button from "../Button/Button";
@@ -21,7 +21,8 @@ export interface ControlButtonAction {
 }
 
 interface ControlsProps {
-  currentBet: BetAmount;
+  currentBet: GameBetAmount;
+  bettingOptions: readonly GameBetAmount[];
   betDisplay?: number;
   denomination: Denomination;
   canBetMax: boolean;
@@ -33,8 +34,8 @@ interface ControlsProps {
   betUpAction?: ControlButtonAction;
   menuAction?: ControlButtonAction;
   betMaxAction?: ControlButtonAction;
-  onBetChange: (bet: BetAmount) => void;
-  onBetMax: (bet: BetAmount) => void;
+  onBetChange: (bet: GameBetAmount) => void;
+  onBetMax: (bet: GameBetAmount) => void;
   onResetBalance: () => void;
   onDenomClick: () => void;
   onMenuClick: () => void;
@@ -43,6 +44,7 @@ interface ControlsProps {
 
 function Controls({
   currentBet,
+  bettingOptions,
   betDisplay,
   denomination,
   canBetMax,
@@ -61,14 +63,14 @@ function Controls({
   onVolumeClick,
   onResetBalance,
 }: ControlsProps) {
-  const currentBetIndex = BETTING_OPTIONS.indexOf(currentBet);
+  const currentBetIndex = bettingOptions.indexOf(currentBet);
   const canChangeBet = !isRoundActive;
   const betUpControl: ControlButtonAction = betUpAction ?? {
     label: "BET UP",
     disabled: !canChangeBet,
     onActivate: () => {
-      const nextBet = BETTING_OPTIONS[currentBetIndex + 1];
-      onBetChange(nextBet ?? 1);
+      const nextBet = bettingOptions[currentBetIndex + 1];
+      onBetChange(nextBet ?? bettingOptions[0] ?? BETTING_OPTIONS[0]);
     },
   };
   const menuControl: ControlButtonAction = menuAction ?? {
@@ -80,7 +82,8 @@ function Controls({
     label: "BET MAX",
     disabled: !canChangeBet || !canBetMax,
     onActivate: () => {
-      const maxBet = BETTING_OPTIONS[BETTING_OPTIONS.length - 1];
+      const maxBet =
+        bettingOptions[bettingOptions.length - 1] ?? BETTING_OPTIONS[0];
       onBetMax(maxBet);
     },
   };

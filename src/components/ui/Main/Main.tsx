@@ -4,7 +4,7 @@ import {
   DEFAULT_BETTING_INDEX,
   DENOMINATIONS,
   GAME_STATES,
-  type BetAmount,
+  type GameBetAmount,
   type Denomination,
 } from "../../../config/gameConfig";
 import { BLACKJACK_RULES } from "../../../config/blackjackConfig";
@@ -214,10 +214,10 @@ function Main() {
     useState(false);
   const [isGameKingVolumeModalOpen, setIsGameKingVolumeModalOpen] =
     useState(false);
-  const [activeBetColumn, setActiveBetColumn] = useState<BetAmount | null>(
+  const [activeBetColumn, setActiveBetColumn] = useState<GameBetAmount | null>(
     BETTING_OPTIONS[DEFAULT_BETTING_INDEX],
   );
-  const lastDealtBetRef = useRef<BetAmount>(
+  const lastDealtBetRef = useRef<GameBetAmount>(
     BETTING_OPTIONS[DEFAULT_BETTING_INDEX],
   );
   const dealTimeoutRef = useRef<number | null>(null);
@@ -242,6 +242,7 @@ function Main() {
   const selectedGame = GAMES[
     isBlackjackSelected ? DEFAULT_GAME_ID : selectedGameId
   ];
+  const bettingOptions = selectedGame.bettingOptions ?? BETTING_OPTIONS;
   const debugParams = new URLSearchParams(window.location.search);
   const isHandTraceEnabled = debugParams.get("trace") === "hand";
   const debugMode = import.meta.env.DEV ? debugParams.get("debug") : null;
@@ -252,7 +253,7 @@ function Main() {
   const isCustomHandDebug = debugMode === "custom-hand";
   const betCostCents = currentBet * denominationValueCents;
   const canAffordBet = balanceCents >= betCostCents;
-  const maxBet = BETTING_OPTIONS[BETTING_OPTIONS.length - 1];
+  const maxBet = bettingOptions[bettingOptions.length - 1] ?? BETTING_OPTIONS[0];
   const canAffordMaxBet = balanceCents >= maxBet * denominationValueCents;
   const canAffordBlackjackBet =
     balanceCents >= activeBlackjackBet * denominationValueCents;
@@ -331,7 +332,7 @@ function Main() {
     }
   }, [soundVolume]);
 
-  function changeBet(amount: BetAmount) {
+  function changeBet(amount: GameBetAmount) {
     if (
       gameState !== GAME_STATES.Game_Over ||
       isRoundActive ||
@@ -339,6 +340,13 @@ function Main() {
       isBetting ||
       isCountingPayout
     ) {
+      return;
+    }
+    if (!bettingOptions.includes(amount)) {
+      console.error("Ignoring a bet that is not available for this game.", {
+        gameId: selectedGame.id,
+        amount,
+      });
       return;
     }
     if (isBlackjackSelected && currentBet !== amount) {
@@ -436,7 +444,7 @@ function Main() {
 
   function getHandResult(
     cards: INITIAL_HAND_STATE_TYPE,
-    bet: BetAmount = currentBet,
+    bet: GameBetAmount = currentBet,
     game: GameDefinition = selectedGame,
   ): HandResult | null {
     const cardIds = cards.flatMap((card) =>
@@ -445,7 +453,9 @@ function Main() {
     if (cardIds.length !== INITIAL_HAND_STATE.length) return null;
 
     const rank = game.evaluateHand(cardIds);
-    const payoutCredits = game.payoutsPerBet[bet][rank];
+    const payoutsForBet = game.payoutsPerBet[bet];
+    if (payoutsForBet === undefined) return null;
+    const payoutCredits = payoutsForBet[rank];
     return payoutCredits === undefined
       ? null
       : {
@@ -480,7 +490,7 @@ function Main() {
   function evaluateAndPayHand(
     cards: INITIAL_HAND_STATE_TYPE,
     phase: HandTrace["phase"],
-    bet: BetAmount = currentBet,
+    bet: GameBetAmount = currentBet,
     game: GameDefinition = selectedGame,
   ) {
     const result = getHandResult(cards, bet, game);
@@ -1089,7 +1099,7 @@ function Main() {
   }
 
   function handleDeal(
-    bet: BetAmount = currentBet,
+    bet: GameBetAmount = currentBet,
     forceCountUpPaytable = false,
   ) {
     if (isBlackjackSelected) return;
@@ -1233,7 +1243,7 @@ function Main() {
       });
     };
 
-    const highlightBetColumn = (highlightedBet: BetAmount) => {
+    const highlightBetColumn = (highlightedBet: GameBetAmount) => {
       setActiveBetColumn(highlightedBet);
       soundManager.play("bet");
       dealTimeoutRef.current = window.setTimeout(() => {
@@ -1241,7 +1251,7 @@ function Main() {
           dealCards();
         } else {
           const nextBet =
-            BETTING_OPTIONS[BETTING_OPTIONS.indexOf(highlightedBet) + 1];
+            bettingOptions[bettingOptions.indexOf(highlightedBet) + 1];
           if (nextBet === undefined) {
             dealCards();
           } else {
@@ -1258,7 +1268,7 @@ function Main() {
     }
 
     setActiveBetColumn(null);
-    highlightBetColumn(BETTING_OPTIONS[0]);
+    highlightBetColumn(bettingOptions[0] ?? BETTING_OPTIONS[0]);
   }
 
   function handleDraw() {
@@ -1395,10 +1405,18 @@ function Main() {
   function handleGameSelect(gameId: SelectedGameId) {
     if (isRoundActive) return;
 
+    const nextBettingOptions =
+      gameId === BLACKJACK_GAME_ID
+        ? BETTING_OPTIONS
+        : (GAMES[gameId].bettingOptions ?? BETTING_OPTIONS);
+    const nextBet = nextBettingOptions.includes(currentBet)
+      ? currentBet
+      : (nextBettingOptions[0] ?? BETTING_OPTIONS[0]);
+
     if (gameId === BLACKJACK_GAME_ID) {
       setBlackjackBet(
-        isValidBlackjackBet(currentBet)
-          ? currentBet
+        isValidBlackjackBet(nextBet)
+          ? nextBet
           : BLACKJACK_RULES.minBet,
       );
     }
@@ -1406,6 +1424,7 @@ function Main() {
     setIsGameKingVolumeModalOpen(false);
     setIsPlayCreditsVisible(false);
     dispatch(setSelectedGameId(gameId));
+    dispatch(setCurrentBet(nextBet));
     setInitialBonusHand(null);
     dispatch(setHandResult(null));
     dispatch(setPickPairsRound(null));
@@ -1413,7 +1432,7 @@ function Main() {
     dispatch(setWinCredits(0));
     dispatch(setGameState(GAME_STATES.Game_Over));
     dispatch(setHandState(INITIAL_HAND_STATE.map((card) => ({ ...card }))));
-    setActiveBetColumn(currentBet);
+    setActiveBetColumn(nextBet);
     setActiveModal(null);
   }
 
@@ -1746,6 +1765,7 @@ function Main() {
       controls={
         <Controls
           currentBet={currentBet}
+          bettingOptions={bettingOptions}
           betDisplay={
             isBlackjackSelected ? activeBlackjackBet : undefined
           }
@@ -1760,9 +1780,9 @@ function Main() {
           menuAction={blackjackMenuAction}
           betMaxAction={blackjackBetMaxAction}
           onBetChange={changeBet}
-          onBetMax={(maxBet) => {
-            changeBet(maxBet);
-            if (!isBlackjackSelected) handleDeal(maxBet, true);
+          onBetMax={(nextMaxBet) => {
+            changeBet(nextMaxBet);
+            if (!isBlackjackSelected) handleDeal(nextMaxBet, true);
           }}
           onDenomClick={handleDenomClick}
           onMenuClick={handleGameMenuClick}

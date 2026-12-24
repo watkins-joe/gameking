@@ -7,6 +7,15 @@
   width: 100%;
   text-shadow: black 1px 1.4px 0.4px;
 
+  &.paytable--many-bets {
+    // overflow-x: auto;
+  }
+
+  .paytable-columns--many-bets {
+    // width: max-content;
+    // min-width: 100%;
+  }
+
   .paytable-columns {
     display: grid;
     grid-template-columns: 43% repeat(4, 10%) 17%;

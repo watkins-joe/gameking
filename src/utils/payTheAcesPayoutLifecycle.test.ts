@@ -36,10 +36,7 @@ describe("Pay the Aces Double Bonus payout lifecycle", () => {
 
     const startingState = createInitialGameplayState();
     const wagerCents = bet * denominationValueCents;
-    let state = gameplayReducer(
-      startingState,
-      adjustBalanceCents(-wagerCents),
-    );
+    let state = gameplayReducer(startingState, adjustBalanceCents(-wagerCents));
 
     const initialHandResult = getInitialHandResult(game, initialDeal, bet);
     const bonusResult = getInitialBonusResult(game, initialDeal, bet);
@@ -55,7 +52,7 @@ describe("Pay the Aces Double Bonus payout lifecycle", () => {
     );
 
     const finalHandRank = game.evaluateHand(finalHand);
-    const finalPayoutCredits = game.payoutsPerBet[bet][finalHandRank];
+    const finalPayoutCredits = game.payoutsPerBet[bet]![finalHandRank];
     expect(finalPayoutCredits).toBe(240);
 
     const totalPayoutCredits =
