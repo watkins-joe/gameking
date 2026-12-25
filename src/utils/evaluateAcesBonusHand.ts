@@ -30,7 +30,7 @@ export function evaluateAcesBonusHand(
 
   if (royalFlush) return ACES_BONUS_HAND_TYPES.ROYAL_FLUSH;
   if (flush && straight) return ACES_BONUS_HAND_TYPES.STRAIGHT_FLUSH;
-  if (isFourAcesBonus(ranks)) {
+  if (isFourAcesBonus(cardIds)) {
     return ACES_BONUS_HAND_TYPES.FOUR_ACES_ACE$X_OR_XACE$;
   }
 
