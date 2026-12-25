@@ -83,9 +83,27 @@ export function isRoyalFlush(
   );
 }
 
+// FIXME: I think this just checks for [A A A A X] and [X A A A A], not the particular aces in the required order. Test this.
 export function isFourAcesBonus(ranks: readonly number[]): boolean {
   const fourAcesAtLeft = ranks.slice(0, 4).every((rank) => rank === 14);
   const fourAcesAtRight = ranks.slice(1, 5).every((rank) => rank === 14);
 
   return fourAcesAtLeft || fourAcesAtRight;
 }
+
+// 00 is first 2. 51 is ace
+// kings - 11, 24, 37, 50
+// queens - 10, 23, 36, 49
+// jacks - 09, 22, 35, 48
+// use first card to determine all same
+/**
+ * J
+ *  currentCard % 13 (cards in a suit)
+ *  9 % 13 === 9
+ *  22 % 13 === 9
+ *  35 % 13 === 9
+ *  38 % 13 === 9
+ */
+export function isFourJacksThruKings(ranks: readonly number[]): boolean {}
+
+export function isFourTwosThruTens(ranks: readonly number[]): boolean {}

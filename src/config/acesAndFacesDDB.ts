@@ -1,0 +1,112 @@
+import {
+  COMMON_HAND_DISPLAY_NAMES,
+  COMMON_HAND_TYPES,
+  type BetAmount,
+} from "./gameConfig";
+
+export const ACES_AND_FACES_DDB_HAND_TYPES = {
+  ROYAL_FLUSH: COMMON_HAND_TYPES.ROYAL_FLUSH,
+  STRAIGHT_FLUSH: COMMON_HAND_TYPES.STRAIGHT_FLUSH,
+  FOUR_ACES_WITH: COMMON_HAND_TYPES.FOUR_ACES,
+  FOUR_JACKS_THRU_KINGS: "four_jacks_thru_kings",
+  FOUR_TWOS_THRU_TENS: "four_twos_thru_tens",
+  FULL_HOUSE: COMMON_HAND_TYPES.FULL_HOUSE,
+  FLUSH: COMMON_HAND_TYPES.FLUSH,
+  STRAIGHT: COMMON_HAND_TYPES.STRAIGHT,
+  THREE_OF_A_KIND: COMMON_HAND_TYPES.THREE_OF_A_KIND,
+  TWO_PAIR: COMMON_HAND_TYPES.TWO_PAIR,
+  JACKS_OR_BETTER: COMMON_HAND_TYPES.JACKS_OR_BETTER,
+} as const;
+
+export type AcesAndFacesHand =
+  (typeof ACES_AND_FACES_DDB_HAND_TYPES)[keyof typeof ACES_AND_FACES_DDB_HAND_TYPES];
+
+export const ACES_AND_FACES_DDB_HAND_NAMES: Record<AcesAndFacesHand, string> = {
+  [ACES_AND_FACES_DDB_HAND_TYPES.ROYAL_FLUSH]:
+    COMMON_HAND_DISPLAY_NAMES[COMMON_HAND_TYPES.ROYAL_FLUSH],
+  [ACES_AND_FACES_DDB_HAND_TYPES.STRAIGHT_FLUSH]:
+    COMMON_HAND_DISPLAY_NAMES[COMMON_HAND_TYPES.STRAIGHT_FLUSH],
+  [ACES_AND_FACES_DDB_HAND_TYPES.FOUR_ACES]:
+    COMMON_HAND_DISPLAY_NAMES[COMMON_HAND_TYPES.FOUR_ACES],
+  [ACES_AND_FACES_DDB_HAND_TYPES.FOUR_JACKS_THRU_KINGS]: "4 Js THRU Ks",
+  [ACES_AND_FACES_DDB_HAND_TYPES.FOUR_TWOS_THRU_TENS]: "4 2s THRU 10s",
+  [ACES_AND_FACES_DDB_HAND_TYPES.FULL_HOUSE]:
+    COMMON_HAND_DISPLAY_NAMES[COMMON_HAND_TYPES.FULL_HOUSE],
+  [ACES_AND_FACES_DDB_HAND_TYPES.FLUSH]:
+    COMMON_HAND_DISPLAY_NAMES[COMMON_HAND_TYPES.FLUSH],
+  [ACES_AND_FACES_DDB_HAND_TYPES.STRAIGHT]:
+    COMMON_HAND_DISPLAY_NAMES[COMMON_HAND_TYPES.STRAIGHT],
+  [ACES_AND_FACES_DDB_HAND_TYPES.THREE_OF_A_KIND]:
+    COMMON_HAND_DISPLAY_NAMES[COMMON_HAND_TYPES.THREE_OF_A_KIND],
+  [ACES_AND_FACES_DDB_HAND_TYPES.TWO_PAIR]:
+    COMMON_HAND_DISPLAY_NAMES[COMMON_HAND_TYPES.TWO_PAIR],
+  [ACES_AND_FACES_DDB_HAND_TYPES.JACKS_OR_BETTER]:
+    COMMON_HAND_DISPLAY_NAMES[COMMON_HAND_TYPES.JACKS_OR_BETTER],
+};
+
+const PAYOUT_ROWS = [
+  {
+    hand: ACES_AND_FACES_DDB_HAND_TYPES.ROYAL_FLUSH,
+    payouts: [800, 1600, 2400, 3200, 4000],
+  },
+  {
+    hand: ACES_AND_FACES_DDB_HAND_TYPES.STRAIGHT_FLUSH,
+    payouts: [50, 100, 150, 200, 250],
+  },
+  {
+    hand: ACES_AND_FACES_DDB_HAND_TYPES.FOUR_ACES,
+    payouts: [80, 160, 250, 320, 400],
+  },
+  {
+    hand: ACES_AND_FACES_DDB_HAND_TYPES.FOUR_JACKS_THRU_KINGS,
+    payouts: [40, 80, 120, 160, 200],
+  },
+  {
+    hand: ACES_AND_FACES_DDB_HAND_TYPES.FOUR_TWOS_THRU_TENS,
+    payouts: [25, 50, 75, 100, 125],
+  },
+  {
+    hand: ACES_AND_FACES_DDB_HAND_TYPES.FULL_HOUSE,
+    payouts: [8, 16, 24, 32, 40],
+  },
+  {
+    hand: ACES_AND_FACES_DDB_HAND_TYPES.FLUSH,
+    payouts: [5, 10, 15, 20, 25],
+  },
+  {
+    hand: ACES_AND_FACES_DDB_HAND_TYPES.STRAIGHT,
+    payouts: [4, 8, 12, 16, 20],
+  },
+  {
+    hand: ACES_AND_FACES_DDB_HAND_TYPES.THREE_OF_A_KIND,
+    payouts: [3, 6, 9, 12, 15],
+  },
+  {
+    hand: ACES_AND_FACES_DDB_HAND_TYPES.TWO_PAIR,
+    payouts: [2, 4, 6, 8, 10],
+  },
+  {
+    hand: ACES_AND_FACES_DDB_HAND_TYPES.JACKS_OR_BETTER,
+    payouts: [1, 2, 3, 4, 5],
+  },
+] as const satisfies readonly {
+  hand: AcesAndFacesHand;
+  payouts: readonly [number, number, number, number, number];
+}[];
+
+function getPayoutsForBet(betIndex: number): Record<AcesAndFacesHand, number> {
+  return Object.fromEntries(
+    PAYOUT_ROWS.map(({ hand, payouts }) => [hand, payouts[betIndex]]),
+  ) as Record<AcesAndFacesHand, number>;
+}
+
+export const ACES_AND_FACES_DDB_PAYOUTS_PER_BET: Record<
+  BetAmount,
+  Record<AcesAndFacesHand, number>
+> = {
+  1: getPayoutsForBet(0),
+  2: getPayoutsForBet(1),
+  3: getPayoutsForBet(2),
+  4: getPayoutsForBet(3),
+  5: getPayoutsForBet(4),
+};

@@ -10,6 +10,10 @@ import { evaluatePickPairsDoubleDoubleBonusHand } from "../utils/evaluatePickPai
 import { evaluatePickPairsInitialHand } from "../utils/evaluatePickPairsInitialHand";
 import { evaluateRoyalAcesBonusHand } from "../utils/evaluateRoyalAcesBonusHand";
 import {
+  ACES_AND_FACES_DDB_HAND_NAMES,
+  ACES_AND_FACES_DDB_PAYOUTS_PER_BET,
+} from "./acesAndFacesDDB";
+import {
   ACES_BONUS_HAND_DISPLAY_NAMES as ACES_BONUS_HAND_NAMES,
   ACES_BONUS_PAYOUTS_PER_BET,
 } from "./acesBonus";
@@ -29,10 +33,6 @@ import {
   PAY_THE_ACES_PAYOUTS_PER_BET,
 } from "./payTheAcesDoubleBonus";
 import {
-  ROYAL_ACES_BONUS_HAND_NAMES,
-  ROYAL_ACES_PAYOUTS_PER_BET,
-} from "./royalAcesBonus";
-import {
   PICK_PAIRS_HAND_NAMES,
   PICK_PAIRS_PAYOUTS_PER_BET,
 } from "./pickPairsConfig";
@@ -40,6 +40,10 @@ import {
   PICK_PAIRS_DEUCES_WILD_HAND_NAMES,
   PICK_PAIRS_DEUCES_WILD_PAYOUTS_PER_BET,
 } from "./pickPairsDeucesWildConfig";
+import {
+  ROYAL_ACES_BONUS_HAND_NAMES,
+  ROYAL_ACES_PAYOUTS_PER_BET,
+} from "./royalAcesBonus";
 
 export type GameId =
   | "double-double-bonus"
@@ -197,6 +201,17 @@ export const GAMES: Record<GameId, GameDefinition> = {
     payoutsPerBet: ROYAL_ACES_PAYOUTS_PER_BET,
     evaluateHand: evaluateRoyalAcesBonusHand,
     evaluateInitialHand: evaluateRoyalAcesBonusHand,
+    getCardAsset: getStandardCardAsset,
+  },
+  "aces-and-faces-double-double-bonus": {
+    id: "aces-and-faces-double-double-bonus",
+    name: "ACES AND FACES DDB",
+    image: "AAFDDB.png",
+    playMode: "draw",
+    handNames: ACES_AND_FACES_DDB_HAND_NAMES,
+    payoutsPerBet: ACES_AND_FACES_DDB_PAYOUTS_PER_BET,
+    evaluateHand: evaluateAcesAndFacesDDBHand,
+    evaluateInitialHand: evaluateAcesAndFacesDDBHand,
     getCardAsset: getStandardCardAsset,
   },
 };
