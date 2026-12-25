@@ -125,4 +125,6 @@ export function isFourAcesBonus(cardIds: readonly number[]): boolean {
  */
 export function isFourJacksThruKings(ranks: readonly number[]): boolean {}
 
+// 2s thru 10s are what ranks?
+//
 export function isFourTwosThruTens(ranks: readonly number[]): boolean {}
