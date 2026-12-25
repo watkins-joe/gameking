@@ -41,7 +41,15 @@ export function countRanks(
   }
   return rankCounts;
 }
-
+/**
+ * RANKS
+ *
+ * A  14    9 9     4 4
+ * K  13    8 8     3 3
+ * Q  12    7 7     2 2
+ * J  11    6 6
+ * 10 10    5 5
+ */
 export function findRankWithCount(
   rankCounts: ReadonlyMap<number, number>,
   count: number,
@@ -110,21 +118,40 @@ export function isFourAcesBonus(cardIds: readonly number[]): boolean {
   return true;
 }
 
-// 00 is first 2. 51 is ace
-// kings - 11, 24, 37, 50
-// queens - 10, 23, 36, 49
-// jacks - 09, 22, 35, 48
-// use first card to determine all same
-/**
- * J
- *  currentCard % 13 (cards in a suit)
- *  9 % 13 === 9
- *  22 % 13 === 9
- *  35 % 13 === 9
- *  38 % 13 === 9
- */
-export function isFourJacksThruKings(ranks: readonly number[]): boolean {}
+export function isFourAcesWithAnyJQK(
+  quadRank: number | undefined,
+  rankCounts: Map<number, number>,
+): boolean {
+  if (quadRank !== 14) return false;
 
-// 2s thru 10s are what ranks?
-//
-export function isFourTwosThruTens(ranks: readonly number[]): boolean {}
+  const kickerRanks: readonly number[] = [13, 12, 11];
+
+  for (const rank of kickerRanks) {
+    if (rankCounts.has(rank)) return true;
+  }
+
+  return false;
+}
+
+export function isFourJQKsWithJQKA(
+  quadRank: number | undefined,
+  rankCounts: Map<number, number>,
+): boolean {
+  if (!quadRank) return false;
+
+  const baseRanks: readonly number[] = [13, 12, 11];
+
+  if (!baseRanks.includes(quadRank)) return false;
+
+  // Check if the quadRank has four occurrences
+  if (rankCounts.get(quadRank) !== 4) return false;
+
+  const kickerRanks: readonly number[] = [14, 13, 12, 11];
+
+  // Check if we have an expected kicker
+  for (const kicker of kickerRanks) {
+    if (rankCounts.get(kicker) === 1) return true;
+  }
+
+  return false;
+}

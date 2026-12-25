@@ -1,3 +1,4 @@
+import { evaluateAcesAndFacesDDBHand } from "../utils/evaluateAcesAndFacesDoubleDoubleBonusHand";
 import { evaluateAcesBonusHand } from "../utils/evaluateAcesBonusHand";
 import { evaluateDeucesWildHand } from "../utils/evaluateDeucesWildHand";
 import { evaluateHand } from "../utils/evaluateHands";
@@ -52,7 +53,8 @@ export type GameId =
   | "pick-a-pair-deuces-wild"
   | "aces-bonus"
   | "pay-the-aces-double-bonus"
-  | "royal-aces-bonus";
+  | "royal-aces-bonus"
+  | "aces-and-faces-double-double-bonus";
 export const BLACKJACK_GAME_ID = "blackjack";
 export type SelectedGameId = GameId | typeof BLACKJACK_GAME_ID;
 export type HandRank = string;
