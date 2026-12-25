@@ -19,12 +19,12 @@ describe("evaluateAcesBonusHand", () => {
       expected: HAND.STRAIGHT_FLUSH,
     },
     {
-      name: "four aces in positions 0 through 3",
+      name: "four aces bonus hand in positions 0 through 3",
       cards: [card(0, 14), card(1, 14), card(2, 14), card(3, 14), card(0, 7)],
       expected: HAND.FOUR_ACES_ACE$X_OR_XACE$,
     },
     {
-      name: "four aces in positions 1 through 4",
+      name: "four aces bonus hand in positions 1 through 4",
       cards: [card(0, 7), card(0, 14), card(1, 14), card(2, 14), card(3, 14)],
       expected: HAND.FOUR_ACES_ACE$X_OR_XACE$,
     },
@@ -55,13 +55,7 @@ describe("evaluateAcesBonusHand", () => {
     },
     {
       name: "ace-low straight",
-      cards: [
-        card(0, 14),
-        card(1, 2),
-        card(2, 3),
-        card(3, 4),
-        card(0, 5),
-      ],
+      cards: [card(0, 14), card(1, 2), card(2, 3), card(3, 4), card(0, 5)],
       expected: HAND.STRAIGHT,
     },
     {

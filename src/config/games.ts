@@ -29,10 +29,6 @@ import {
   PAY_THE_ACES_PAYOUTS_PER_BET,
 } from "./payTheAcesDoubleBonus";
 import {
-  ROYAL_ACES_BONUS_HAND_NAMES,
-  ROYAL_ACES_PAYOUTS_PER_BET,
-} from "./royalAcesBonus";
-import {
   PICK_PAIRS_HAND_NAMES,
   PICK_PAIRS_PAYOUTS_PER_BET,
 } from "./pickPairsConfig";
@@ -40,6 +36,10 @@ import {
   PICK_PAIRS_DEUCES_WILD_HAND_NAMES,
   PICK_PAIRS_DEUCES_WILD_PAYOUTS_PER_BET,
 } from "./pickPairsDeucesWildConfig";
+import {
+  ROYAL_ACES_BONUS_HAND_NAMES,
+  ROYAL_ACES_PAYOUTS_PER_BET,
+} from "./royalAcesBonus";
 
 export type GameId =
   | "double-double-bonus"

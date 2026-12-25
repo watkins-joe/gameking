@@ -83,9 +83,29 @@ export function isRoyalFlush(
   );
 }
 
-export function isFourAcesBonus(ranks: readonly number[]): boolean {
-  const fourAcesAtLeft = ranks.slice(0, 4).every((rank) => rank === 14);
-  const fourAcesAtRight = ranks.slice(1, 5).every((rank) => rank === 14);
+/**
+ * Checks if hand is `ACE$_` or `_ACE$` for ACE$ bonus hand.
+ */
+export function isFourAcesBonus(cardIds: readonly number[]): boolean {
+  const acesBonusOrder: readonly number[] = [12, 25, 38, 51];
 
-  return fourAcesAtLeft || fourAcesAtRight;
+  if (cardIds[0] !== 12 && cardIds[1] !== 12) return false;
+
+  // Check for `A C E $ X`
+  if (cardIds[0] === 12) {
+    for (let i = 1; i < acesBonusOrder.length; i++) {
+      const currCard = cardIds[i];
+      if (currCard !== acesBonusOrder[i]) return false;
+    }
+    return true;
+
+    // Check for `X A C E $`
+  } else if (cardIds[1] === 12) {
+    for (let i = 0; i < acesBonusOrder.length; i++) {
+      const currCard = cardIds[i + 1];
+      if (currCard !== acesBonusOrder[i]) return false;
+    }
+  }
+
+  return true;
 }
