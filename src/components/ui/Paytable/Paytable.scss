@@ -18,7 +18,7 @@
     display: flex;
     flex-direction: column;
     border-right: 1px solid #ffde02;
-    padding: 0.1rem;
+    padding: 0.15rem 0.12rem;
     white-space: nowrap;
 
     &:last-child {
@@ -26,7 +26,8 @@
     }
 
     &.is-active-bet {
-      // background-color: #bc0033;
+      background-color: #bc0033;
+      background-clip: content-box;
       color: #ffde02;
     }
 
@@ -63,21 +64,17 @@
     }
   }
 
-  .paytable-column:last-child {
-    padding-right: 0.15rem;
-  }
-
-  .paytable-payout {
-    padding-right: 0.15rem;
-
-    &:first-of-type {
-      padding-top: 0.15rem;
+  .paytable-column {
+    &.is-active-bet {
+      background-color: #bc0033;
     }
   }
 
-  .is-active-bet {
-    .paytable-payout {
-      background-color: #bc0033;
+  .paytable-payout {
+    padding-right: 0.25rem;
+
+    &:first-of-type {
+      padding-top: 0.1rem;
     }
   }
 
