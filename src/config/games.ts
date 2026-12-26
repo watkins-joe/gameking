@@ -10,6 +10,7 @@ import { evaluatePickPairsDeucesWildHand } from "../utils/evaluatePickPairsDeuce
 import { evaluatePickPairsDoubleDoubleBonusHand } from "../utils/evaluatePickPairsDoubleDoubleBonusHand";
 import { evaluatePickPairsInitialHand } from "../utils/evaluatePickPairsInitialHand";
 import { evaluateRoyalAcesBonusHand } from "../utils/evaluateRoyalAcesBonusHand";
+import { evaluateTripleDoubleBonusHand } from "../utils/evaluateTripleDoubleBonusHand";
 import {
   ACES_AND_FACES_DDB_HAND_NAMES,
   ACES_AND_FACES_DDB_PAYOUTS_PER_BET,
@@ -45,6 +46,10 @@ import {
   ROYAL_ACES_BONUS_HAND_NAMES,
   ROYAL_ACES_PAYOUTS_PER_BET,
 } from "./royalAcesBonus";
+import {
+  TRIPLE_DOUBLE_BONUS_HAND_DISPLAY_NAMES,
+  TRIPLE_DOUBLE_BONUS_PAYOUTS_PER_BET,
+} from "./tripleDoubleBonus";
 
 export type GameId =
   | "double-double-bonus"
@@ -54,7 +59,8 @@ export type GameId =
   | "aces-bonus"
   | "pay-the-aces-double-bonus"
   | "royal-aces-bonus"
-  | "aces-and-faces-double-double-bonus";
+  | "aces-and-faces-double-double-bonus"
+  | "triple-double-bonus";
 export const BLACKJACK_GAME_ID = "blackjack";
 export type SelectedGameId = GameId | typeof BLACKJACK_GAME_ID;
 export type HandRank = string;
@@ -214,6 +220,17 @@ export const GAMES: Record<GameId, GameDefinition> = {
     payoutsPerBet: ACES_AND_FACES_DDB_PAYOUTS_PER_BET,
     evaluateHand: evaluateAcesAndFacesDDBHand,
     evaluateInitialHand: evaluateAcesAndFacesDDBHand,
+    getCardAsset: getStandardCardAsset,
+  },
+  "triple-double-bonus": {
+    id: "triple-double-bonus",
+    name: "TRIPLE DOUBLE BONUS",
+    image: "TDB.png",
+    playMode: "draw",
+    handNames: TRIPLE_DOUBLE_BONUS_HAND_DISPLAY_NAMES,
+    payoutsPerBet: TRIPLE_DOUBLE_BONUS_PAYOUTS_PER_BET,
+    evaluateHand: evaluateTripleDoubleBonusHand,
+    evaluateInitialHand: evaluateTripleDoubleBonusHand,
     getCardAsset: getStandardCardAsset,
   },
 };
