@@ -12,13 +12,14 @@
   .hand-rank {
     display: inline-block;
     white-space: nowrap;
-    word-spacing: -0.2em;
+    letter-spacing: 0.125rem;
+    font-size: 1.8rem;
   }
 
   .initial-hand-rank {
     color: white;
     font-family: "IGTPokerCredit Regular", Arial;
-    font-size: 1.3rem;
+    font-size: 1.2rem;
     font-weight: 400;
     letter-spacing: 0.15rem;
     word-spacing: 0.1rem;
