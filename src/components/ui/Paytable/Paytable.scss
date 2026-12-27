@@ -10,6 +10,9 @@
   .paytable-columns {
     display: grid;
     grid-template-columns: 41% repeat(4, 10.5%) 17%;
+    // TODO: Test different paytable column widths.
+    // grid-template-columns: 35% repeat(4, 12%) 17%;
+
     width: 100%;
     height: 100%;
   }
