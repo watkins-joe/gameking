@@ -19,9 +19,11 @@
     color: white;
     font-family: "IGTPokerCredit Regular", Arial;
     font-size: 1.3rem;
-    font-weight: 800;
-    letter-spacing: 0.3rem;
+    font-weight: 400;
+    letter-spacing: 0.15rem;
+    word-spacing: 0.1rem;
     -webkit-text-stroke: 3px black;
     paint-order: stroke fill;
+    transform: scaleX(1.1);
   }
 }
