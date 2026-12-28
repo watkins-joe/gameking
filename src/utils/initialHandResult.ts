@@ -1,5 +1,6 @@
 import type { BetAmount } from "../config/gameConfig";
 import type { GameDefinition, HandRank } from "../config/games";
+import { SHOCKWAVE_MODE_PAYOUTS_PER_BET } from "../config/shockwavePoker";
 
 export interface InitialHandResult {
   rank: HandRank;
@@ -11,11 +12,12 @@ export function getInitialHandResult(
   game: GameDefinition,
   cardIds: readonly number[],
   bet: BetAmount,
+  shockwaveActive = false,
 ): InitialHandResult | null {
   const rank = game.evaluateInitialHand(cardIds);
   if (rank === null) return null;
 
-  const payoutCredits = game.payoutsPerBet[bet][rank];
+  const payoutCredits = getPayoutsFor(game, shockwaveActive)[bet][rank];
   const title = game.handNames[rank];
   if (payoutCredits === undefined || title === undefined) return null;
 
@@ -38,4 +40,13 @@ export function getInitialBonusResult(
   if (payoutCredits === undefined || title === undefined) return null;
 
   return { rank, title, payoutCredits };
+}
+export function getPayoutsFor(
+  game: GameDefinition,
+  shockwaveActive: boolean,
+): GameDefinition["payoutsPerBet"] {
+  if (game.id === "shockwave-poker" && shockwaveActive) {
+    return SHOCKWAVE_MODE_PAYOUTS_PER_BET;
+  }
+  return game.payoutsPerBet;
 }
