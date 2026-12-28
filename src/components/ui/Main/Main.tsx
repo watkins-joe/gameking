@@ -14,6 +14,7 @@ import {
   GAMES,
   type GameDefinition,
   type GameId,
+  type GamePayoutTable,
   type HandRank,
   type SelectedGameId,
 } from "../../../config/games";
@@ -22,6 +23,8 @@ import {
   type INITIAL_HAND_STATE_TYPE,
 } from "../../../config/hands";
 import type { PickPairsStackId } from "../../../config/pickPairsConfig";
+import { SHOCKWAVE_MODE_PAYOUTS_PER_BET } from "../../../config/shockwavePoker";
+import { H } from "../../../constants/handCatalog";
 import {
   adjustBalanceCents,
   revealCard,
@@ -192,6 +195,8 @@ function Main() {
     pickPairsRound,
     selectedGameId,
     winCredits,
+    shockwaveMaxBet,
+    shockwaveGamesRemaining,
     isShockwaveModeActive,
   } = useAppSelector((state) => state.gameplay);
   const [isCreditsMode, setIsCreditsMode] = useState(false);
@@ -354,6 +359,9 @@ function Main() {
     ) {
       return;
     }
+
+    if (isShockwaveModeActive && amount !== shockwaveMaxBet) return;
+
     if (isBlackjackSelected && currentBet !== amount) {
       setBlackjackRound(createEmptyBlackjackRound());
       dispatch(setWinCredits(0));
@@ -447,6 +455,17 @@ function Main() {
     }
   }
 
+  function getPayoutsFor(game: GameDefinition): GamePayoutTable {
+    return game.id === "shockwave-poker" && isShockwaveModeActive
+      ? SHOCKWAVE_MODE_PAYOUTS_PER_BET
+      : game.payoutsPerBet;
+  }
+
+  const gamePaytableObj: GameDefinition = {
+    ...selectedGame,
+    payoutsPerBet: getPayoutsFor(selectedGame),
+  };
+
   function getHandResult(
     cards: INITIAL_HAND_STATE_TYPE,
     bet: BetAmount = currentBet,
@@ -458,7 +477,8 @@ function Main() {
     if (cardIds.length !== INITIAL_HAND_STATE.length) return null;
 
     const rank = game.evaluateHand(cardIds);
-    const payoutCredits = game.payoutsPerBet[bet][rank];
+    const payoutCredits = getPayoutsFor(game)[bet][rank];
+
     return payoutCredits === undefined
       ? null
       : {
@@ -490,6 +510,12 @@ function Main() {
     });
   }
 
+  function endShockwaveMode() {
+    dispatch(setIsShockwaveModeActive(false));
+    dispatch(setShockwaveGamesRemaining(0));
+    dispatch(setShockwaveMaxBet(0));
+  }
+
   function evaluateAndPayHand(
     cards: INITIAL_HAND_STATE_TYPE,
     phase: HandTrace["phase"],
@@ -508,15 +534,18 @@ function Main() {
 
     // START SHOCKWAVE LOGIC
     // Handle Shockwave + Super Shockwave modes
-    if (result?.rank === "FOUR_OF_A_KIND" && game.id === "shockwave-poker") {
-      if (!isShockwaveModeActive) {
+    if (game.id === "shockwave-poker") {
+      const isQuads = result?.rank === H.FOUR_OF_A_KIND;
+
+      if (isQuads && !isShockwaveModeActive) {
         dispatch(setIsShockwaveModeActive(true));
         dispatch(setShockwaveGamesRemaining(10));
         dispatch(setShockwaveMaxBet(bet));
-      } else {
-        dispatch(setIsShockwaveModeActive(false));
-        dispatch(setShockwaveGamesRemaining(0));
-        dispatch(setShockwaveMaxBet(0));
+      } else if (
+        isShockwaveModeActive &&
+        (isQuads || shockwaveGamesRemaining <= 0)
+      ) {
+        endShockwaveMode();
       }
     }
     // END SHOCKWAVE LOGIC
@@ -1116,10 +1145,16 @@ function Main() {
   }
 
   function handleDeal(
-    bet: BetAmount = currentBet,
+    betArg: BetAmount = currentBet,
     forceCountUpPaytable = false,
   ) {
     if (isBlackjackSelected) return;
+
+    const bet: BetAmount =
+      isShockwaveModeActive && shockwaveMaxBet > 0
+        ? (shockwaveMaxBet as BetAmount)
+        : betArg;
+
     const wagerCostCents = bet * denominationValueCents;
     if (
       gameState !== GAME_STATES.Game_Over ||
@@ -1129,6 +1164,13 @@ function Main() {
       balanceCents < wagerCostCents
     ) {
       return;
+    }
+
+    // Handle Shockwave games
+    if (isShockwaveModeActive) {
+      dispatch(
+        setShockwaveGamesRemaining(Math.max(0, shockwaveGamesRemaining - 1)),
+      );
     }
 
     let customDebugHand: number[] | null = null;
@@ -1654,7 +1696,7 @@ function Main() {
         ) : (
           <>
             <Paytable
-              game={selectedGame}
+              game={gamePaytableObj}
               activeBet={activeBetColumn}
               winningHand={handResult?.rank ?? null}
               bonusWinningHand={

@@ -1,4 +1,10 @@
-import { defineGame, type HandOf } from "../constants/defineGame";
+import {
+  BETTING_OPTIONS,
+  defineGame,
+  type HandOf,
+} from "../constants/defineGame";
+
+export const SHOCKWAVE_MODE_QUADS_PER_COIN = 800;
 
 const NORMAL_ROWS = {
   ROYAL_FLUSH: [800, 1600, 2400, 3200, 4000],
@@ -15,9 +21,14 @@ const NORMAL_ROWS = {
 export const SHOCKWAVE_POKER = defineGame("Shockwave Poker", NORMAL_ROWS);
 
 // Shockwave mode: quads pay the same as a royal flush
-export const SHOCKWAVE_POKER_SHOCKWAVE_MODE = defineGame(
-  "Shockwave Poker (Shockwave Mode)",
-  { ...NORMAL_ROWS, FOUR_OF_A_KIND: NORMAL_ROWS.ROYAL_FLUSH },
-);
+export const SHOCKWAVE_MODE_PAYOUTS_PER_BET = Object.fromEntries(
+  BETTING_OPTIONS.map((bet) => [
+    bet,
+    {
+      ...SHOCKWAVE_POKER.payoutsPerBet[bet],
+      FOUR_OF_A_KIND: SHOCKWAVE_MODE_QUADS_PER_COIN * bet,
+    },
+  ]),
+) as typeof SHOCKWAVE_POKER.payoutsPerBet;
 
 export type ShockwaveHand = HandOf<typeof SHOCKWAVE_POKER>;

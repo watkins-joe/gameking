@@ -4,6 +4,7 @@ import {
   type BetAmount,
   type Denomination,
 } from "../../../config/gameConfig";
+import { useAppSelector } from "../../../store/hooks";
 import Button from "../Button/Button";
 import "./Controls.scss";
 
@@ -61,8 +62,9 @@ function Controls({
   onVolumeClick,
   onResetBalance,
 }: ControlsProps) {
+  const { isShockwaveModeActive } = useAppSelector((state) => state.gameplay);
   const currentBetIndex = BETTING_OPTIONS.indexOf(currentBet);
-  const canChangeBet = !isRoundActive;
+  const canChangeBet = !isRoundActive && !isShockwaveModeActive;
   const betUpControl: ControlButtonAction = betUpAction ?? {
     label: "BET UP",
     disabled: !canChangeBet,

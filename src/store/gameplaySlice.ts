@@ -38,7 +38,7 @@ export interface GameplayState {
   handState: INITIAL_HAND_STATE_TYPE;
   handResult: HandResult | null;
   pickPairsRound: PickPairsRound | null;
-  shockwaveMaxBet: number;
+  shockwaveMaxBet: BetAmount | 0;
   shockwaveGamesRemaining: number;
   isShockwaveModeActive: boolean;
   isSuperShockwaveModeActive: boolean;
@@ -103,7 +103,7 @@ const gameplaySlice = createSlice({
     setShockwaveGamesRemaining(state, action: PayloadAction<number>) {
       state.shockwaveGamesRemaining = action.payload;
     },
-    setShockwaveMaxBet(state, action: PayloadAction<number>) {
+    setShockwaveMaxBet(state, action: PayloadAction<BetAmount | 0>) {
       state.shockwaveMaxBet = action.payload;
     },
     setIsShockwaveModeActive(state, action: PayloadAction<boolean>) {
