@@ -38,6 +38,8 @@ export interface GameplayState {
   handState: INITIAL_HAND_STATE_TYPE;
   handResult: HandResult | null;
   pickPairsRound: PickPairsRound | null;
+  shockwaveMaxBet: number;
+  shockwaveGamesRemaining: number;
   isShockwaveModeActive: boolean;
   isSuperShockwaveModeActive: boolean;
 }
@@ -54,6 +56,8 @@ export function createInitialGameplayState(): GameplayState {
     handState: INITIAL_HAND_STATE.map((card) => ({ ...card })),
     handResult: null,
     pickPairsRound: null,
+    shockwaveMaxBet: 0,
+    shockwaveGamesRemaining: 0,
     isShockwaveModeActive: true, // TODO: DEBUG
     isSuperShockwaveModeActive: false,
   };
@@ -96,6 +100,12 @@ const gameplaySlice = createSlice({
     setPickPairsRound(state, action: PayloadAction<PickPairsRound | null>) {
       state.pickPairsRound = action.payload;
     },
+    setShockwaveGamesRemaining(state, action: PayloadAction<number>) {
+      state.shockwaveGamesRemaining = action.payload;
+    },
+    setShockwaveMaxBet(state, action: PayloadAction<number>) {
+      state.shockwaveMaxBet = action.payload;
+    },
     setIsShockwaveModeActive(state, action: PayloadAction<boolean>) {
       state.isShockwaveModeActive = action.payload;
     },
@@ -133,6 +143,8 @@ export const {
   setSelectedGameId,
   setWinCredits,
   toggleCardHold,
+  setShockwaveMaxBet,
+  setShockwaveGamesRemaining,
   setIsShockwaveModeActive,
   setIsSuperShockwaveModeActive, // TODO: Implement later.
 } = gameplaySlice.actions;

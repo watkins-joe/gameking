@@ -35,6 +35,8 @@ import {
   setIsShockwaveModeActive,
   setPickPairsRound,
   setSelectedGameId,
+  setShockwaveGamesRemaining,
+  setShockwaveMaxBet,
   setWinCredits,
   STARTING_BALANCE_CENTS,
   toggleCardHold,
@@ -191,7 +193,6 @@ function Main() {
     selectedGameId,
     winCredits,
     isShockwaveModeActive,
-    isSuperShockwaveModeActive,
   } = useAppSelector((state) => state.gameplay);
   const [isCreditsMode, setIsCreditsMode] = useState(false);
   const [soundVolume, setSoundVolume] = useState(getInitialSoundVolume);
@@ -499,8 +500,12 @@ function Main() {
     if (result?.rank === "FOUR_OF_A_KIND" && game.id === "shockwave-poker") {
       if (!isShockwaveModeActive) {
         dispatch(setIsShockwaveModeActive(true));
+        dispatch(setShockwaveGamesRemaining(10));
+        dispatch(setShockwaveMaxBet(bet));
       } else {
         dispatch(setIsShockwaveModeActive(false));
+        dispatch(setShockwaveGamesRemaining(0));
+        dispatch(setShockwaveMaxBet(0));
       }
     }
     // END SHOCKWAVE LOGIC
