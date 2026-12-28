@@ -1,4 +1,5 @@
 import type { GameId } from "../../../config/games";
+import { useAppSelector } from "../../../store/hooks";
 import "./ShockwavePokerShell.scss";
 
 interface ShockwavePokerShellProps {
@@ -6,6 +7,8 @@ interface ShockwavePokerShellProps {
 }
 
 function ShockwavePokerShell({ gameId }: ShockwavePokerShellProps) {
+  const { isShockwaveModeActive } = useAppSelector((state) => state.gameplay);
+
   return (
     <div className="sw-poker--wrapper">
       <div className="sw-poker--container main">
@@ -15,15 +18,27 @@ function ShockwavePokerShell({ gameId }: ShockwavePokerShellProps) {
           </div>
         )}
       </div>
-      <div className="sw-poker--container">
-        {gameId === "shockwave-poker" && (
+      {gameId === "shockwave-poker" && !isShockwaveModeActive && (
+        <div className="sw-poker--container">
           <div className="sw-poker--text">
             SHOCKWAVE MODE ACTIVATED BY ANY 4 OF A KIND. MODE LASTS FOR MAXIMUM
             OF 10 GAMES OR UNTIL A SHOCKWAVE 4 OF A KIND PAY IS HIT. MAXIMUM BET
             IN SHOCKWAVE MODE IS EQUAL TO BET ON INITIATING 4 OF A KIND.
           </div>
-        )}
-      </div>
+        </div>
+      )}
+      {gameId === "shockwave-poker" && isShockwaveModeActive && (
+        <div className="sw-poker--bonus-info">
+          <div className="sw-poker--container bonus">
+            <div className="sw-poker--text">SHOCKWAVE MAX BET</div>
+            <div className="sw-poker--text bonus">5</div>
+          </div>
+          <div className="sw-poker--container bonus">
+            <div className="sw-poker--text">GAMES REMAINING</div>
+            <div className="sw-poker--text bonus">10</div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

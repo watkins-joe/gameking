@@ -2,6 +2,8 @@
   &--wrapper {
     display: grid;
     grid-template-columns: 1.4fr 2.6fr;
+    background-color: black;
+    padding: 0.1rem;
   }
 
   &--container {
@@ -23,6 +25,11 @@
       word-spacing: 0.5rem;
     }
 
+    &.bonus {
+      display: flex;
+      justify-content: space-between;
+    }
+
     &.super {
       background: repeating-linear-gradient(
         to bottom,
@@ -38,5 +45,14 @@
     display: flex;
     align-items: center;
     font-size: 0.7rem;
+
+    &.bonus {
+      font-size: 1.2rem;
+    }
+  }
+
+  &--bonus-info {
+    display: flex;
+    flex-direction: column;
   }
 }
