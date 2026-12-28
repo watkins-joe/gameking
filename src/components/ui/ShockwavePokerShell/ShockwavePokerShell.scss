@@ -1,6 +1,7 @@
 .sw-poker {
   &--wrapper {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1.4fr 2.6fr;
   }
 
   &--container {
