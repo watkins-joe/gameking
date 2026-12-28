@@ -1,3 +1,4 @@
+import type { WinningHand } from "../constants/handCatalog";
 import { evaluateAcesAndFacesDDBHand } from "../utils/evaluateAcesAndFacesDoubleDoubleBonusHand";
 import { evaluateAcesBonusHand } from "../utils/evaluateAcesBonusHand";
 import { evaluateDeucesWildHand } from "../utils/evaluateDeucesWildHand";
@@ -10,6 +11,7 @@ import { evaluatePickPairsDeucesWildHand } from "../utils/evaluatePickPairsDeuce
 import { evaluatePickPairsDoubleDoubleBonusHand } from "../utils/evaluatePickPairsDoubleDoubleBonusHand";
 import { evaluatePickPairsInitialHand } from "../utils/evaluatePickPairsInitialHand";
 import { evaluateRoyalAcesBonusHand } from "../utils/evaluateRoyalAcesBonusHand";
+import { evaluateShockwaveHand } from "../utils/evaluateShockwaveHand";
 import { evaluateTripleDoubleBonusHand } from "../utils/evaluateTripleDoubleBonusHand";
 import {
   ACES_AND_FACES_DDB_HAND_NAMES,
@@ -46,10 +48,8 @@ import {
   ROYAL_ACES_BONUS_HAND_NAMES,
   ROYAL_ACES_PAYOUTS_PER_BET,
 } from "./royalAcesBonus";
-import {
-  TRIPLE_DOUBLE_BONUS_HAND_DISPLAY_NAMES,
-  TRIPLE_DOUBLE_BONUS_PAYOUTS_PER_BET,
-} from "./tripleDoubleBonus";
+import { SHOCKWAVE_POKER } from "./shockwavePoker";
+import { TRIPLE_DOUBLE_BONUS } from "./tripleDoubleBonus";
 
 export type GameId =
   | "double-double-bonus"
@@ -60,7 +60,8 @@ export type GameId =
   | "pay-the-aces-double-bonus"
   | "royal-aces-bonus"
   | "aces-and-faces-double-double-bonus"
-  | "triple-double-bonus";
+  | "triple-double-bonus"
+  | "shockwave-poker";
 export const BLACKJACK_GAME_ID = "blackjack";
 export type SelectedGameId = GameId | typeof BLACKJACK_GAME_ID;
 export type HandRank = string;
@@ -82,6 +83,7 @@ export interface GameDefinition {
   playMode: GamePlayMode;
   handNames: Readonly<Record<HandRank, string>>;
   payoutsPerBet: GamePayoutTable;
+  hands?: readonly WinningHand[]; // FIXME: Remove ? once all games use defineGame
   initialBonusPaytable?: {
     title: string;
     handNames: Readonly<Record<HandRank, string>>;
@@ -121,6 +123,29 @@ export function getAcesBonusCardAsset(cardId: number): CardAsset {
 }
 
 export const DEFAULT_GAME_ID: GameId = "double-double-bonus";
+
+type GamePaytable = {
+  displayNames: Readonly<Record<string, string>>;
+  payoutsPerBet: GamePayoutTable;
+  hands: readonly WinningHand[];
+};
+
+type DrawGameOptions = Pick<
+  GameDefinition,
+  "id" | "name" | "image" | "evaluateHand" | "getCardAsset"
+> &
+  Partial<Pick<GameDefinition, "evaluateInitialHand" | "initialBonusPaytable">>;
+
+function draw(paytable: GamePaytable, opts: DrawGameOptions): GameDefinition {
+  return {
+    playMode: "draw",
+    handNames: paytable.displayNames,
+    payoutsPerBet: paytable.payoutsPerBet,
+    hands: paytable.hands,
+    evaluateInitialHand: opts.evaluateHand, // default; overridden below if provided
+    ...opts,
+  };
+}
 
 export const GAMES: Record<GameId, GameDefinition> = {
   "double-double-bonus": {
@@ -222,15 +247,20 @@ export const GAMES: Record<GameId, GameDefinition> = {
     evaluateInitialHand: evaluateAcesAndFacesDDBHand,
     getCardAsset: getStandardCardAsset,
   },
-  "triple-double-bonus": {
+  "triple-double-bonus": draw(TRIPLE_DOUBLE_BONUS, {
     id: "triple-double-bonus",
     name: "TRIPLE DOUBLE BONUS",
     image: "TDB.png",
-    playMode: "draw",
-    handNames: TRIPLE_DOUBLE_BONUS_HAND_DISPLAY_NAMES,
-    payoutsPerBet: TRIPLE_DOUBLE_BONUS_PAYOUTS_PER_BET,
     evaluateHand: evaluateTripleDoubleBonusHand,
     evaluateInitialHand: evaluateTripleDoubleBonusHand,
     getCardAsset: getStandardCardAsset,
-  },
+  }),
+
+  "shockwave-poker": draw(SHOCKWAVE_POKER, {
+    id: "shockwave-poker",
+    name: "SHOCKWAVE POKER",
+    image: "SWP.png",
+    evaluateHand: evaluateShockwaveHand,
+    getCardAsset: getStandardCardAsset,
+  }),
 };

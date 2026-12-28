@@ -1,122 +1,19 @@
-import {
-  COMMON_HAND_DISPLAY_NAMES,
-  COMMON_HAND_TYPES,
-  type BetAmount,
-} from "./gameConfig";
+import { defineGame, type HandOf } from "../constants/defineGame";
 
-export type TripleDoubleBonusHand =
-  (typeof TRIPLE_DOUBLE_BONUS_HAND_TYPES)[keyof typeof TRIPLE_DOUBLE_BONUS_HAND_TYPES];
+export const TRIPLE_DOUBLE_BONUS = defineGame("Triple Double Bonus", {
+  ROYAL_FLUSH: [400, 800, 1200, 1600, 4000],
+  FOUR_ACES_WITH_ANY_TWO_THREE_FOUR: [400, 800, 1200, 1600, 4000],
+  FOUR_TWOS_THREES_FOURS_WITH_ACE_TWO_THREE_FOUR: [400, 800, 1200, 1600, 4000],
+  FOUR_ACES: [160, 320, 480, 640, 800],
+  FOUR_TWOS_THREES_FOURS: [80, 160, 240, 320, 400],
+  FOUR_FIVES_THRU_KINGS: [50, 100, 150, 200, 250],
+  STRAIGHT_FLUSH: [50, 100, 150, 200, 250],
+  FULL_HOUSE: [9, 18, 27, 36, 45],
+  FLUSH: [7, 14, 21, 28, 35],
+  STRAIGHT: [4, 8, 12, 16, 20],
+  THREE_OF_A_KIND: [2, 4, 6, 8, 10],
+  TWO_PAIR: [1, 2, 3, 4, 5],
+  JACKS_OR_BETTER: [1, 2, 3, 4, 5],
+});
 
-export const TRIPLE_DOUBLE_BONUS_HAND_TYPES = {
-  ...COMMON_HAND_TYPES,
-  FOUR_ACES_WITH_ANY_TWO_THREE_FOUR: "four_aces_with_any_two_three_four",
-  FOUR_TWOS_THREE_FOURS_WITH_ACE_TWO_THREE_FOUR:
-    "four_twos_threes_fours_with_ace_two_three_four",
-  HIGH_CARD: "high_card", // Losing hand
-} as const;
-
-export const TRIPLE_DOUBLE_BONUS_HAND_DISPLAY_NAMES = {
-  [TRIPLE_DOUBLE_BONUS_HAND_TYPES.ROYAL_FLUSH]:
-    COMMON_HAND_DISPLAY_NAMES[COMMON_HAND_TYPES.ROYAL_FLUSH],
-  [TRIPLE_DOUBLE_BONUS_HAND_TYPES.FOUR_ACES_WITH_ANY_TWO_THREE_FOUR]:
-    "4 ACES W/ANY 2,3,4",
-  [TRIPLE_DOUBLE_BONUS_HAND_TYPES.FOUR_TWOS_THREE_FOURS_WITH_ACE_TWO_THREE_FOUR]:
-    "4 2s,3s,4s W/ACE,2,3,4",
-  [TRIPLE_DOUBLE_BONUS_HAND_TYPES.FOUR_ACES]:
-    COMMON_HAND_DISPLAY_NAMES[COMMON_HAND_TYPES.FOUR_ACES],
-  [TRIPLE_DOUBLE_BONUS_HAND_TYPES.FOUR_TWOS_THREE_FOURS]:
-    COMMON_HAND_DISPLAY_NAMES[COMMON_HAND_TYPES.FOUR_TWOS_THREE_FOURS],
-  [TRIPLE_DOUBLE_BONUS_HAND_TYPES.FOUR_FIVES_THRU_KINGS]:
-    COMMON_HAND_DISPLAY_NAMES[COMMON_HAND_TYPES.FOUR_FIVES_THRU_KINGS],
-  [TRIPLE_DOUBLE_BONUS_HAND_TYPES.STRAIGHT_FLUSH]:
-    COMMON_HAND_DISPLAY_NAMES[COMMON_HAND_TYPES.STRAIGHT_FLUSH],
-  [TRIPLE_DOUBLE_BONUS_HAND_TYPES.FULL_HOUSE]:
-    COMMON_HAND_DISPLAY_NAMES[COMMON_HAND_TYPES.FULL_HOUSE],
-  [TRIPLE_DOUBLE_BONUS_HAND_TYPES.FLUSH]:
-    COMMON_HAND_DISPLAY_NAMES[COMMON_HAND_TYPES.FLUSH],
-  [TRIPLE_DOUBLE_BONUS_HAND_TYPES.STRAIGHT]:
-    COMMON_HAND_DISPLAY_NAMES[COMMON_HAND_TYPES.STRAIGHT],
-  [TRIPLE_DOUBLE_BONUS_HAND_TYPES.THREE_OF_A_KIND]:
-    COMMON_HAND_DISPLAY_NAMES[COMMON_HAND_TYPES.THREE_OF_A_KIND],
-  [TRIPLE_DOUBLE_BONUS_HAND_TYPES.TWO_PAIR]:
-    COMMON_HAND_DISPLAY_NAMES[COMMON_HAND_TYPES.TWO_PAIR],
-  [TRIPLE_DOUBLE_BONUS_HAND_TYPES.JACKS_OR_BETTER]:
-    COMMON_HAND_DISPLAY_NAMES[COMMON_HAND_TYPES.JACKS_OR_BETTER],
-};
-
-const PAYOUT_ROWS = [
-  {
-    hand: TRIPLE_DOUBLE_BONUS_HAND_TYPES.ROYAL_FLUSH,
-    payouts: [400, 800, 1200, 1600, 4000],
-  },
-  {
-    hand: TRIPLE_DOUBLE_BONUS_HAND_TYPES.FOUR_ACES_WITH_ANY_TWO_THREE_FOUR,
-    payouts: [400, 800, 1200, 1600, 4000],
-  },
-  {
-    hand: TRIPLE_DOUBLE_BONUS_HAND_TYPES.FOUR_TWOS_THREE_FOURS_WITH_ACE_TWO_THREE_FOUR,
-    payouts: [400, 800, 1200, 1600, 4000],
-  },
-  {
-    hand: TRIPLE_DOUBLE_BONUS_HAND_TYPES.FOUR_ACES,
-    payouts: [160, 320, 480, 640, 800],
-  },
-  {
-    hand: TRIPLE_DOUBLE_BONUS_HAND_TYPES.FOUR_TWOS_THREE_FOURS,
-    payouts: [80, 160, 240, 320, 400],
-  },
-  {
-    hand: TRIPLE_DOUBLE_BONUS_HAND_TYPES.FOUR_FIVES_THRU_KINGS,
-    payouts: [50, 100, 150, 200, 250],
-  },
-  {
-    hand: TRIPLE_DOUBLE_BONUS_HAND_TYPES.STRAIGHT_FLUSH,
-    payouts: [50, 100, 150, 200, 250],
-  },
-  {
-    hand: TRIPLE_DOUBLE_BONUS_HAND_TYPES.FULL_HOUSE,
-    payouts: [9, 18, 27, 36, 45],
-  },
-  {
-    hand: TRIPLE_DOUBLE_BONUS_HAND_TYPES.FLUSH,
-    payouts: [7, 14, 21, 28, 35],
-  },
-  {
-    hand: TRIPLE_DOUBLE_BONUS_HAND_TYPES.STRAIGHT,
-    payouts: [4, 8, 12, 16, 20],
-  },
-  {
-    hand: TRIPLE_DOUBLE_BONUS_HAND_TYPES.THREE_OF_A_KIND,
-    payouts: [2, 4, 6, 8, 10],
-  },
-  {
-    hand: TRIPLE_DOUBLE_BONUS_HAND_TYPES.TWO_PAIR,
-    payouts: [1, 2, 3, 4, 5],
-  },
-  {
-    hand: TRIPLE_DOUBLE_BONUS_HAND_TYPES.JACKS_OR_BETTER,
-    payouts: [1, 2, 3, 4, 5],
-  },
-] as const satisfies readonly {
-  hand: TripleDoubleBonusHand;
-  payouts: readonly [number, number, number, number, number];
-}[];
-
-function getPayoutsForBet(
-  betIndex: number,
-): Record<TripleDoubleBonusHand, number> {
-  return Object.fromEntries(
-    PAYOUT_ROWS.map(({ hand, payouts }) => [hand, payouts[betIndex]]),
-  ) as Record<TripleDoubleBonusHand, number>;
-}
-
-export const TRIPLE_DOUBLE_BONUS_PAYOUTS_PER_BET: Record<
-  BetAmount,
-  Record<TripleDoubleBonusHand, number>
-> = {
-  1: getPayoutsForBet(0),
-  2: getPayoutsForBet(1),
-  3: getPayoutsForBet(2),
-  4: getPayoutsForBet(3),
-  5: getPayoutsForBet(4),
-};
+export type TripleDoubleBonusHand = HandOf<typeof TRIPLE_DOUBLE_BONUS>;

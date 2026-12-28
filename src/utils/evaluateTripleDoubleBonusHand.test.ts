@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TRIPLE_DOUBLE_BONUS_HAND_TYPES } from "../config/tripleDoubleBonus";
+import { H } from "../constants/handCatalog";
 import { evaluateTripleDoubleBonusHand } from "./evaluateTripleDoubleBonusHand";
 
 function card(suit: number, rank: number): number {
@@ -11,74 +11,72 @@ describe("evaluateTripleDoubleBonusHand", () => {
     {
       name: "royal flush",
       cards: [10, 11, 12, 13, 14].map((rank) => card(0, rank)),
-      expected: TRIPLE_DOUBLE_BONUS_HAND_TYPES.ROYAL_FLUSH,
+      expected: H.ROYAL_FLUSH,
     },
     {
       name: "four aces with a 2, 3, or 4 kicker",
       cards: [card(0, 14), card(1, 14), card(2, 14), card(3, 14), card(0, 2)],
-      expected:
-        TRIPLE_DOUBLE_BONUS_HAND_TYPES.FOUR_ACES_WITH_ANY_TWO_THREE_FOUR,
+      expected: H.FOUR_ACES_WITH_ANY_TWO_THREE_FOUR,
     },
     {
       name: "four aces with another kicker",
       cards: [card(0, 14), card(1, 14), card(2, 14), card(3, 14), card(0, 7)],
-      expected: TRIPLE_DOUBLE_BONUS_HAND_TYPES.FOUR_ACES,
+      expected: H.FOUR_ACES,
     },
     {
       name: "four 2s, 3s, or 4s with an ace kicker",
       cards: [card(0, 2), card(1, 2), card(2, 2), card(3, 2), card(0, 14)],
-      expected:
-        TRIPLE_DOUBLE_BONUS_HAND_TYPES.FOUR_TWOS_THREE_FOURS_WITH_ACE_TWO_THREE_FOUR,
+      expected: H.FOUR_TWOS_THREES_FOURS_WITH_ACE_TWO_THREE_FOUR,
     },
     {
       name: "four 2s, 3s, or 4s with another kicker",
       cards: [card(0, 3), card(1, 3), card(2, 3), card(3, 3), card(0, 7)],
-      expected: TRIPLE_DOUBLE_BONUS_HAND_TYPES.FOUR_TWOS_THREE_FOURS,
+      expected: H.FOUR_TWOS_THREES_FOURS,
     },
     {
       name: "four 5s through kings",
       cards: [card(0, 9), card(1, 9), card(2, 9), card(3, 9), card(0, 3)],
-      expected: TRIPLE_DOUBLE_BONUS_HAND_TYPES.FOUR_FIVES_THRU_KINGS,
+      expected: H.FOUR_FIVES_THRU_KINGS,
     },
     {
       name: "straight flush",
       cards: [4, 5, 6, 7, 8].map((rank) => card(0, rank)),
-      expected: TRIPLE_DOUBLE_BONUS_HAND_TYPES.STRAIGHT_FLUSH,
+      expected: H.STRAIGHT_FLUSH,
     },
     {
       name: "full house",
       cards: [card(0, 10), card(1, 10), card(2, 10), card(0, 4), card(1, 4)],
-      expected: TRIPLE_DOUBLE_BONUS_HAND_TYPES.FULL_HOUSE,
+      expected: H.FULL_HOUSE,
     },
     {
       name: "flush",
       cards: [2, 4, 7, 9, 11].map((rank) => card(0, rank)),
-      expected: TRIPLE_DOUBLE_BONUS_HAND_TYPES.FLUSH,
+      expected: H.FLUSH,
     },
     {
       name: "ace-low straight",
       cards: [card(0, 14), card(1, 2), card(2, 3), card(3, 4), card(0, 5)],
-      expected: TRIPLE_DOUBLE_BONUS_HAND_TYPES.STRAIGHT,
+      expected: H.STRAIGHT,
     },
     {
       name: "three of a kind",
       cards: [card(0, 12), card(1, 12), card(2, 12), card(3, 2), card(0, 7)],
-      expected: TRIPLE_DOUBLE_BONUS_HAND_TYPES.THREE_OF_A_KIND,
+      expected: H.THREE_OF_A_KIND,
     },
     {
       name: "two pair",
       cards: [card(0, 14), card(1, 14), card(2, 9), card(3, 9), card(0, 5)],
-      expected: TRIPLE_DOUBLE_BONUS_HAND_TYPES.TWO_PAIR,
+      expected: H.TWO_PAIR,
     },
     {
       name: "jacks or better",
       cards: [card(0, 11), card(1, 11), card(2, 2), card(3, 5), card(0, 9)],
-      expected: TRIPLE_DOUBLE_BONUS_HAND_TYPES.JACKS_OR_BETTER,
+      expected: H.JACKS_OR_BETTER,
     },
     {
       name: "high card",
       cards: [46, 10, 14, 12, 18],
-      expected: TRIPLE_DOUBLE_BONUS_HAND_TYPES.HIGH_CARD,
+      expected: H.HIGH_CARD,
     },
   ])("recognizes $name", ({ cards, expected }) => {
     expect(evaluateTripleDoubleBonusHand(cards)).toBe(expected);
@@ -88,52 +86,40 @@ describe("evaluateTripleDoubleBonusHand", () => {
     const startingHand = [7, 20, 33, 14, 8];
     const finalHand = [7, 20, 33, 46, 8];
 
-    expect(evaluateTripleDoubleBonusHand(startingHand)).toBe(
-      TRIPLE_DOUBLE_BONUS_HAND_TYPES.THREE_OF_A_KIND,
-    );
+    expect(evaluateTripleDoubleBonusHand(startingHand)).toBe(H.THREE_OF_A_KIND);
     expect(evaluateTripleDoubleBonusHand(finalHand)).toBe(
-      TRIPLE_DOUBLE_BONUS_HAND_TYPES.FOUR_FIVES_THRU_KINGS,
+      H.FOUR_FIVES_THRU_KINGS,
     );
   });
 
   it("keeps three of a kind when a drawn nine does not match the triplet", () => {
     const finalHand = [5, 18, 31, 12, 7];
 
-    expect(evaluateTripleDoubleBonusHand(finalHand)).toBe(
-      TRIPLE_DOUBLE_BONUS_HAND_TYPES.THREE_OF_A_KIND,
-    );
+    expect(evaluateTripleDoubleBonusHand(finalHand)).toBe(H.THREE_OF_A_KIND);
   });
 
   it("does not classify a pair of queens as three of a kind", () => {
     const finalHand = [46, 23, 10, 17, 8];
 
-    expect(evaluateTripleDoubleBonusHand(finalHand)).toBe(
-      TRIPLE_DOUBLE_BONUS_HAND_TYPES.JACKS_OR_BETTER,
-    );
+    expect(evaluateTripleDoubleBonusHand(finalHand)).toBe(H.JACKS_OR_BETTER);
   });
 
   it("recognizes two held aces and two drawn nines as two pair", () => {
     const finalHand = [12, 25, 7, 20, 5];
 
-    expect(evaluateTripleDoubleBonusHand(finalHand)).toBe(
-      TRIPLE_DOUBLE_BONUS_HAND_TYPES.TWO_PAIR,
-    );
+    expect(evaluateTripleDoubleBonusHand(finalHand)).toBe(H.TWO_PAIR);
   });
 
   it("does not classify a single pair of jacks as two pair", () => {
     const finalHand = [28, 46, 48, 9, 36];
 
-    expect(evaluateTripleDoubleBonusHand(finalHand)).toBe(
-      TRIPLE_DOUBLE_BONUS_HAND_TYPES.JACKS_OR_BETTER,
-    );
+    expect(evaluateTripleDoubleBonusHand(finalHand)).toBe(H.JACKS_OR_BETTER);
   });
 
   it("does not award a hand with no pair", () => {
     const finalHand = [46, 10, 14, 12, 18];
 
-    expect(evaluateTripleDoubleBonusHand(finalHand)).toBe(
-      TRIPLE_DOUBLE_BONUS_HAND_TYPES.HIGH_CARD,
-    );
+    expect(evaluateTripleDoubleBonusHand(finalHand)).toBe(H.HIGH_CARD);
   });
 
   it("does not award a pair below jacks", () => {
@@ -145,9 +131,7 @@ describe("evaluateTripleDoubleBonusHand", () => {
       card(2, 8),
     ];
 
-    expect(evaluateTripleDoubleBonusHand(cards)).toBe(
-      TRIPLE_DOUBLE_BONUS_HAND_TYPES.HIGH_CARD,
-    );
+    expect(evaluateTripleDoubleBonusHand(cards)).toBe(H.HIGH_CARD);
   });
 
   it("recognizes a non-flush Broadway as a straight, not a royal flush", () => {
@@ -159,9 +143,7 @@ describe("evaluateTripleDoubleBonusHand", () => {
       card(1, 14),
     ];
 
-    expect(evaluateTripleDoubleBonusHand(cards)).toBe(
-      TRIPLE_DOUBLE_BONUS_HAND_TYPES.STRAIGHT,
-    );
+    expect(evaluateTripleDoubleBonusHand(cards)).toBe(H.STRAIGHT);
   });
 
   it.each([
