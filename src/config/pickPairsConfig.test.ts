@@ -29,16 +29,17 @@ describe("Pick a Pair Double Double Bonus paytable", () => {
     expect(Object.keys(PICK_PAIRS_HAND_NAMES)).toEqual(PAYTABLE_HANDS);
 
     const expectedPayouts = [
-      [200, 200, 800, 400, 400, 200, 100, 18, 15, 11, 6, 3, 2, 1],
-      [400, 400, 1600, 800, 800, 400, 200, 36, 30, 22, 12, 6, 4, 2],
-      [600, 600, 2400, 1200, 1200, 600, 300, 54, 45, 33, 18, 9, 6, 3],
-      [800, 800, 3200, 1600, 1600, 800, 400, 72, 60, 44, 24, 12, 8, 4],
-      [10000, 1000, 4000, 2000, 2000, 1000, 500, 90, 75, 55, 30, 15, 10, 5],
+      [200, 200, 800, 400, 400, 200, 100, 20, 16, 12, 5, 3, 2, 1],
+      [400, 400, 1600, 800, 800, 400, 200, 40, 32, 24, 10, 6, 4, 2],
+      [600, 600, 2400, 1200, 1200, 600, 300, 60, 48, 36, 15, 9, 6, 3],
+      [800, 800, 3200, 1600, 1600, 800, 400, 80, 64, 48, 20, 12, 8, 4],
+      [10000, 1000, 4000, 2000, 2000, 1000, 500, 100, 80, 60, 25, 15, 10, 5],
     ];
 
     for (const [index, bet] of BETS.entries()) {
-      expect(PAYTABLE_HANDS.map((hand) => PICK_PAIRS_PAYOUTS_PER_BET[bet][hand]))
-        .toEqual(expectedPayouts[index]);
+      expect(
+        PAYTABLE_HANDS.map((hand) => PICK_PAIRS_PAYOUTS_PER_BET[bet][hand]),
+      ).toEqual(expectedPayouts[index]);
     }
   });
 });
