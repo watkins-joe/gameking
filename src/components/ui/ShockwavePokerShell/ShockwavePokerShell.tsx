@@ -7,7 +7,8 @@ interface ShockwavePokerShellProps {
 }
 
 function ShockwavePokerShell({ gameId }: ShockwavePokerShellProps) {
-  const { isShockwaveModeActive } = useAppSelector((state) => state.gameplay);
+  const { shockwaveMaxBet, shockwaveGamesRemaining, isShockwaveModeActive } =
+    useAppSelector((state) => state.gameplay);
 
   return (
     <div className="sw-poker--wrapper">
@@ -31,11 +32,13 @@ function ShockwavePokerShell({ gameId }: ShockwavePokerShellProps) {
         <div className="sw-poker--bonus-info">
           <div className="sw-poker--container bonus">
             <div className="sw-poker--text">SHOCKWAVE MAX BET</div>
-            <div className="sw-poker--text bonus">5</div>
+            <div className="sw-poker--text bonus">{shockwaveMaxBet}</div>
           </div>
           <div className="sw-poker--container bonus">
             <div className="sw-poker--text">GAMES REMAINING</div>
-            <div className="sw-poker--text bonus">10</div>
+            <div className="sw-poker--text bonus">
+              {shockwaveGamesRemaining}
+            </div>
           </div>
         </div>
       )}

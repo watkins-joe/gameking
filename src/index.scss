@@ -87,6 +87,35 @@ html {
   font-family: Arial, Helvetica, sans-serif;
   font-weight: 400;
   background-color: #0400c1;
+
+  // Shockwave bonus active
+  &.sw-active {
+    animation: cycleBgColors 7s steps(1, end) infinite;
+  }
+
+  @keyframes cycleBgColors {
+    0% {
+      background-color: #50d000;
+    }
+    14.29% {
+      background-color: #753f18;
+    }
+    28.57% {
+      background-color: #bf18d4;
+    }
+    42.86% {
+      background-color: #cd0600;
+    }
+    57.14% {
+      background-color: #868d0e;
+    }
+    71.43% {
+      background-color: black;
+    }
+    85.71% {
+      background-color: #0400c1;
+    }
+  }
 }
 
 button {

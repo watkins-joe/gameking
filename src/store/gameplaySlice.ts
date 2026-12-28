@@ -58,7 +58,7 @@ export function createInitialGameplayState(): GameplayState {
     pickPairsRound: null,
     shockwaveMaxBet: 0,
     shockwaveGamesRemaining: 0,
-    isShockwaveModeActive: true, // TODO: DEBUG
+    isShockwaveModeActive: false, // TODO: DEBUG
     isSuperShockwaveModeActive: false,
   };
 }

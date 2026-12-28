@@ -265,6 +265,17 @@ function Main() {
       ? "INSERT CREDITS"
       : `PLAY ${maxBet} CREDITS`;
 
+  useEffect(() => {
+    document.documentElement.classList.toggle(
+      "sw-active",
+      isShockwaveModeActive,
+    );
+
+    return () => {
+      document.documentElement.classList.remove("sw-active");
+    };
+  }, [isShockwaveModeActive]);
+
   useEffect(
     () => () => {
       if (dealTimeoutRef.current !== null) {
@@ -1652,7 +1663,9 @@ function Main() {
                   : null
               }
             />
-            <ShockwavePokerShell gameId={selectedGameId} />
+            {selectedGameId === "shockwave-poker" && (
+              <ShockwavePokerShell gameId={selectedGameId} />
+            )}
             <HandTitle gameState={gameState} title={handResult?.title ?? ""} />
             {selectedGame.playMode === "pick-pairs" ? (
               <PickPairsHand
