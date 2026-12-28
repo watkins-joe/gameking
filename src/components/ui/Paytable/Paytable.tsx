@@ -1,5 +1,6 @@
 import { BETTING_OPTIONS, type BetAmount } from "../../../config/gameConfig";
 import type { GameDefinition, HandRank } from "../../../config/games";
+import { useAppSelector } from "../../../store/hooks";
 import "./Paytable.scss";
 
 interface PaytableProps {
@@ -43,9 +44,7 @@ function PaytableGrid({
           {payoutHands.map((hand) => (
             <div
               className={`paytable-payout${
-                winningHand === hand && activeBet === bet
-                  ? " is-winning"
-                  : ""
+                winningHand === hand && activeBet === bet ? " is-winning" : ""
               }`}
               key={hand}
             >
@@ -65,6 +64,9 @@ function Paytable({
   bonusWinningHand,
 }: PaytableProps) {
   const bonusPaytable = game.initialBonusPaytable;
+
+  const { isShockwaveModeActive } = useAppSelector((state) => state.gameplay);
+
   return (
     <>
       <div className="paytable">
@@ -75,6 +77,14 @@ function Paytable({
           winningHand={winningHand}
         />
       </div>
+      {isShockwaveModeActive && game.id === "shockwave-poker" && (
+        <div>SHOCKWAVE MODE ACTIVE</div>
+      )}
+      {/* TODO: Implement super shockwave */}
+      {/* {isSuperShockwaveModeActive && game.id === "super-shockwave-poker" && (
+        <div>SHOCKWAVE MODE ACTIVE</div>
+      )} */}
+      {}
       {bonusPaytable !== undefined && (
         <div className="paytable paytable--bonus">
           <div className="paytable-title">{bonusPaytable.title}</div>

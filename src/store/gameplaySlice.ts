@@ -38,6 +38,8 @@ export interface GameplayState {
   handState: INITIAL_HAND_STATE_TYPE;
   handResult: HandResult | null;
   pickPairsRound: PickPairsRound | null;
+  isShockwaveModeActive: boolean;
+  isSuperShockwaveModeActive: boolean;
 }
 
 export function createInitialGameplayState(): GameplayState {
@@ -52,6 +54,8 @@ export function createInitialGameplayState(): GameplayState {
     handState: INITIAL_HAND_STATE.map((card) => ({ ...card })),
     handResult: null,
     pickPairsRound: null,
+    isShockwaveModeActive: false,
+    isSuperShockwaveModeActive: false,
   };
 }
 
@@ -92,6 +96,12 @@ const gameplaySlice = createSlice({
     setPickPairsRound(state, action: PayloadAction<PickPairsRound | null>) {
       state.pickPairsRound = action.payload;
     },
+    setIsShockwaveModeActive(state, action: PayloadAction<boolean>) {
+      state.isShockwaveModeActive = action.payload;
+    },
+    setIsSuperShockwaveModeActive(state, action: PayloadAction<boolean>) {
+      state.isSuperShockwaveModeActive = action.payload;
+    },
     toggleCardHold(state, action: PayloadAction<number>) {
       const card = state.handState[action.payload];
       if (!card || card.cardId === null) return;
@@ -123,6 +133,8 @@ export const {
   setSelectedGameId,
   setWinCredits,
   toggleCardHold,
+  setIsShockwaveModeActive,
+  setIsSuperShockwaveModeActive, // TODO: Implement later.
 } = gameplaySlice.actions;
 
 export default gameplaySlice.reducer;

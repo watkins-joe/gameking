@@ -22,7 +22,11 @@ export function evaluateShockwaveHand(cardIds: readonly number[]): HandType {
 
   if (isRoyalFlush(ranks, suits)) return H.ROYAL_FLUSH;
   if (flush && straight) return H.STRAIGHT_FLUSH;
-  if (findRankWithCount(rankCounts, 4) !== undefined) return H.FOUR_OF_A_KIND;
+  if (findRankWithCount(rankCounts, 4) !== undefined) {
+    // TODO: If !isShockwaveModeActive, enable.
+    // If already active and hits again, end shockwave mode bonus.
+    return H.FOUR_OF_A_KIND;
+  }
   if (hasRankCountPattern(rankCounts, [2, 3])) return H.FULL_HOUSE;
   if (flush) return H.FLUSH;
   if (straight) return H.STRAIGHT;

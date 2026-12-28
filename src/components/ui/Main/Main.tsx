@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { BLACKJACK_RULES } from "../../../config/blackjackConfig";
 import {
   BETTING_OPTIONS,
   DEFAULT_BETTING_INDEX,
@@ -7,8 +8,6 @@ import {
   type BetAmount,
   type Denomination,
 } from "../../../config/gameConfig";
-import { BLACKJACK_RULES } from "../../../config/blackjackConfig";
-import type { PickPairsStackId } from "../../../config/pickPairsConfig";
 import {
   BLACKJACK_GAME_ID,
   DEFAULT_GAME_ID,
@@ -22,6 +21,7 @@ import {
   INITIAL_HAND_STATE,
   type INITIAL_HAND_STATE_TYPE,
 } from "../../../config/hands";
+import type { PickPairsStackId } from "../../../config/pickPairsConfig";
 import {
   adjustBalanceCents,
   revealCard,
@@ -32,6 +32,7 @@ import {
   setGameState,
   setHandResult,
   setHandState,
+  setIsShockwaveModeActive,
   setPickPairsRound,
   setSelectedGameId,
   setWinCredits,
@@ -45,11 +46,6 @@ import {
   saveDenomination,
   saveSelectedGame,
 } from "../../../utils/balanceStorage";
-import { CARDS, shuffle } from "../../../utils/cards";
-import {
-  createPickPairsRound,
-  getPickPairsFinalCardIds,
-} from "../../../utils/pickPairs";
 import {
   canDoubleBlackjackHand,
   canSplitBlackjackHand,
@@ -61,16 +57,7 @@ import {
   shouldDealerHit,
   type BlackjackPlayerHand,
 } from "../../../utils/blackjack";
-import {
-  getInitialBonusResult,
-  getInitialHandResult,
-} from "../../../utils/initialHandResult";
-import { getPayoutCountUpProgress } from "../../../utils/payoutCountUp";
-import {
-  recordGameHandStarted,
-  recordGamePayout,
-  recordGameWager,
-} from "../../../utils/gameStatsStorage";
+import { CARDS, shuffle } from "../../../utils/cards";
 import {
   FOUR_DEUCES_DEBUG_HAND,
   FOUR_OF_A_KIND_DEBUG_HAND,
@@ -78,20 +65,32 @@ import {
   ROYAL_FLUSH_DEBUG_HAND,
   THREE_OF_A_KIND_DEBUG_HAND,
 } from "../../../utils/debugHands";
+import {
+  recordGameHandStarted,
+  recordGamePayout,
+  recordGameWager,
+} from "../../../utils/gameStatsStorage";
+import {
+  getInitialBonusResult,
+  getInitialHandResult,
+} from "../../../utils/initialHandResult";
+import { getPayoutCountUpProgress } from "../../../utils/payoutCountUp";
+import {
+  createPickPairsRound,
+  getPickPairsFinalCardIds,
+} from "../../../utils/pickPairs";
 import { soundManager } from "../../../utils/soundManager";
 import {
   DEFAULT_SOUND_VOLUME,
   loadSoundVolume,
   saveSoundVolume,
 } from "../../../utils/volumeStorage";
-import Controls, {
-  type PrimaryControlAction,
-} from "../Controls/Controls";
 import BlackjackTable from "../BlackjackTable/BlackjackTable";
+import Controls, { type PrimaryControlAction } from "../Controls/Controls";
 import { CreditMeter } from "../CreditsCounter/CreditsCounter";
 import DenomModal from "../DenomModal/DenomModal";
-import GameKingMenu from "../GameKingMenu/GameKingMenu";
 import type { GameMenuOption } from "../GameKingMenu/GameKingMenu";
+import GameKingMenu from "../GameKingMenu/GameKingMenu";
 import GameMenu from "../GameMenu/GameMenu";
 import GameShell from "../GameShell/GameShell";
 import HandTitle from "../HandTitle/HandTitle";
@@ -190,6 +189,8 @@ function Main() {
     pickPairsRound,
     selectedGameId,
     winCredits,
+    isShockwaveModeActive,
+    isSuperShockwaveModeActive,
   } = useAppSelector((state) => state.gameplay);
   const [isCreditsMode, setIsCreditsMode] = useState(false);
   const [soundVolume, setSoundVolume] = useState(getInitialSoundVolume);
@@ -239,9 +240,8 @@ function Main() {
     displayBalanceRef.current = displayBalanceCents;
   }, [displayBalanceCents]);
   const isBlackjackSelected = selectedGameId === BLACKJACK_GAME_ID;
-  const selectedGame = GAMES[
-    isBlackjackSelected ? DEFAULT_GAME_ID : selectedGameId
-  ];
+  const selectedGame =
+    GAMES[isBlackjackSelected ? DEFAULT_GAME_ID : selectedGameId];
   const debugParams = new URLSearchParams(window.location.search);
   const isHandTraceEnabled = debugParams.get("trace") === "hand";
   const debugMode = import.meta.env.DEV ? debugParams.get("debug") : null;
@@ -492,6 +492,17 @@ function Main() {
     dispatch(adjustBalanceCents(payoutCents));
     dispatch(setGameState(GAME_STATES.Game_Over));
     countUpPayout(result?.payoutCredits ?? 0, payoutCents);
+
+    // START SHOCKWAVE LOGIC
+    // Handle Shockwave + Super Shockwave modes
+    if (result?.rank === "FOUR_OF_A_KIND" && game.id === "shockwave-poker") {
+      if (!isShockwaveModeActive) {
+        dispatch(setIsShockwaveModeActive(true));
+      } else {
+        dispatch(setIsShockwaveModeActive(false));
+      }
+    }
+    // END SHOCKWAVE LOGIC
   }
 
   function trackGameHandStarted(gameId: SelectedGameId, wageredCents: number) {
@@ -585,11 +596,7 @@ function Main() {
   }
 
   function handleBlackjackDeal(bet: number = activeBlackjackBet) {
-    if (
-      !isBlackjackSelected ||
-      isRoundActive ||
-      isBetting
-    ) {
+    if (!isBlackjackSelected || isRoundActive || isBetting) {
       if (!isValidBlackjackBet(bet)) {
         console.error("Invalid Blackjack wager; cancelling the deal.", bet);
       }
@@ -635,9 +642,7 @@ function Main() {
       const completedRound: BlackjackRoundState = {
         ...emptyRound,
         dealerCardIds: testDeal.dealerCardIds,
-        playerHands: [
-          { ...emptyPlayerHand, cardIds: testDeal.playerCardIds },
-        ],
+        playerHands: [{ ...emptyPlayerHand, cardIds: testDeal.playerCardIds }],
       };
       const reveals: BlackjackCardReveal[] = [];
       for (let index = 0; index < testDeal.playerCardIds.length; index += 1) {
@@ -684,9 +689,7 @@ function Main() {
     const dealtRound: BlackjackRoundState = {
       ...startingRound,
       dealerCardIds: deal.dealerCardIds,
-      playerHands: [
-        { ...startingPlayerHand, cardIds: deal.playerCardIds },
-      ],
+      playerHands: [{ ...startingPlayerHand, cardIds: deal.playerCardIds }],
     };
     trackGameHandStarted(BLACKJACK_GAME_ID, wagerCostCents);
     dispatch(adjustBalanceCents(-wagerCostCents));
@@ -771,7 +774,10 @@ function Main() {
           ...round,
           playerHands: round.playerHands.map((playerHand, index) =>
             index === reveal.playerHandIndex
-              ? { ...playerHand, cardIds: [...playerHand.cardIds, reveal.cardId] }
+              ? {
+                  ...playerHand,
+                  cardIds: [...playerHand.cardIds, reveal.cardId],
+                }
               : playerHand,
           ),
         };
@@ -905,7 +911,11 @@ function Main() {
         );
         const updatedRound = { ...roundAfterDraw, playerHands };
         if (updatedHand.isFinished) {
-          advanceBlackjackHand(updatedRound, playerHands, round.activeHandIndex);
+          advanceBlackjackHand(
+            updatedRound,
+            playerHands,
+            round.activeHandIndex,
+          );
         } else {
           setBlackjackRound(updatedRound);
         }
@@ -1160,23 +1170,27 @@ function Main() {
         }));
         const dealtRound = createPickPairsRound(dealtCardIds);
         dispatch(setPickPairsRound(dealtRound));
-        showCards(dealtCards, () => {
-          const initialFaceUpCardIds = [
-            ...dealtRound.baseCardIds,
-            dealtRound.stacks.A[0],
-            dealtRound.stacks.B[0],
-          ];
-          const result = getInitialHandResult(
-            selectedGame,
-            initialFaceUpCardIds,
-            bet,
-          );
-          if (result && result.payoutCredits > 0) {
-            soundManager.play("win");
-          }
-          dispatch(setHandResult(result));
-          dispatch(setGameState(GAME_STATES.Awaiting_Stack_Selection));
-        }, DEAL_CARD_DELAY_MS);
+        showCards(
+          dealtCards,
+          () => {
+            const initialFaceUpCardIds = [
+              ...dealtRound.baseCardIds,
+              dealtRound.stacks.A[0],
+              dealtRound.stacks.B[0],
+            ];
+            const result = getInitialHandResult(
+              selectedGame,
+              initialFaceUpCardIds,
+              bet,
+            );
+            if (result && result.payoutCredits > 0) {
+              soundManager.play("win");
+            }
+            dispatch(setHandResult(result));
+            dispatch(setGameState(GAME_STATES.Awaiting_Stack_Selection));
+          },
+          DEAL_CARD_DELAY_MS,
+        );
         return;
       }
 
@@ -1203,11 +1217,7 @@ function Main() {
 
       showCards(dealtCards, () => {
         const dealtCardIds = dealtCards.map((card) => card.cardId);
-        const result = getInitialHandResult(
-          selectedGame,
-          dealtCardIds,
-          bet,
-        );
+        const result = getInitialHandResult(selectedGame, dealtCardIds, bet);
         const bonusResult = getInitialBonusResult(
           selectedGame,
           dealtCardIds,
@@ -1316,9 +1326,7 @@ function Main() {
       isHeld: index < pickPairsRound.baseCardIds.length,
     }));
 
-    dispatch(
-      setPickPairsRound({ ...pickPairsRound, selectedStack: stackId }),
-    );
+    dispatch(setPickPairsRound({ ...pickPairsRound, selectedStack: stackId }));
     dispatch(setHandResult(null));
     dispatch(setWinCredits(0));
     showCards(cardsToReveal, () => {
@@ -1397,9 +1405,7 @@ function Main() {
 
     if (gameId === BLACKJACK_GAME_ID) {
       setBlackjackBet(
-        isValidBlackjackBet(currentBet)
-          ? currentBet
-          : BLACKJACK_RULES.minBet,
+        isValidBlackjackBet(currentBet) ? currentBet : BLACKJACK_RULES.minBet,
       );
     }
     setIsGameKingDenomModalOpen(false);
@@ -1467,8 +1473,7 @@ function Main() {
       blackjackRound.playerHands.length,
       activeBlackjackHand.wasSplit,
     ) &&
-    balanceCents >=
-      activeBlackjackHand.wagerCredits * denominationValueCents;
+    balanceCents >= activeBlackjackHand.wagerCredits * denominationValueCents;
   const canBlackjackDouble =
     isBlackjackSelected &&
     blackjackRound.phase === "playing" &&
@@ -1478,8 +1483,7 @@ function Main() {
       activeBlackjackHand.cardIds,
       activeBlackjackHand.wasSplit,
     ) &&
-    balanceCents >=
-      activeBlackjackHand.wagerCredits * denominationValueCents;
+    balanceCents >= activeBlackjackHand.wagerCredits * denominationValueCents;
   const blackjackBetUpAction = isBlackjackSelected
     ? {
         label: blackjackRound.phase === "idle" ? "BET UP" : "SPLIT",
@@ -1488,8 +1492,7 @@ function Main() {
             ? isRoundActive ||
               isBetting ||
               activeBlackjackBet >= BLACKJACK_RULES.maxBet ||
-              balanceCents <
-                (activeBlackjackBet + 1) * denominationValueCents
+              balanceCents < (activeBlackjackBet + 1) * denominationValueCents
             : !canBlackjackSplit,
         onActivate:
           blackjackRound.phase === "playing"
@@ -1548,19 +1551,17 @@ function Main() {
       : canDraw
         ? "DRAW"
         : "DEAL",
-    disabled:
-      isBlackjackSelected
-        ? blackjackRound.phase === "playing"
-          ? isBlackjackDrawing
-          : blackjackRound.phase === "dealer-turn" ||
-            (!isCountingPayout &&
-              (isRoundActive || !canAffordBlackjackBet))
-        : isDrawing ||
-          (isCountingPayout
+    disabled: isBlackjackSelected
+      ? blackjackRound.phase === "playing"
+        ? isBlackjackDrawing
+        : blackjackRound.phase === "dealer-turn" ||
+          (!isCountingPayout && (isRoundActive || !canAffordBlackjackBet))
+      : isDrawing ||
+        (isCountingPayout
+          ? false
+          : canDraw
             ? false
-            : canDraw
-              ? false
-              : !canAffordBet || isRoundActive),
+            : !canAffordBet || isRoundActive),
     isFlashing:
       !isRoundActive &&
       (isBlackjackSelected || !canDraw) &&
@@ -1629,8 +1630,7 @@ function Main() {
             }
             isRoundSettled={blackjackRound.isRoundSettled}
             showOutcomeOverlays={
-              blackjackRound.phase !== "idle" ||
-              blackjackRound.isRoundSettled
+              blackjackRound.phase !== "idle" || blackjackRound.isRoundSettled
             }
             playerHands={blackjackRound.playerHands}
           />
@@ -1746,9 +1746,7 @@ function Main() {
       controls={
         <Controls
           currentBet={currentBet}
-          betDisplay={
-            isBlackjackSelected ? activeBlackjackBet : undefined
-          }
+          betDisplay={isBlackjackSelected ? activeBlackjackBet : undefined}
           denomination={denomination}
           canBetMax={canAffordMaxBet}
           isRoundActive={isRoundActive}

@@ -33,6 +33,14 @@
 }
 
 @font-face {
+  font-family: "Nimbus Sans Bold";
+  src: url("/fonts/NimbusSansBold.ttf") format("truetype");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
   font-family: "Oxanium Extra Bold";
   src: url("/fonts/Oxanium-ExtraBold.ttf") format("truetype");
   font-weight: 800;
