@@ -97,6 +97,7 @@ import HandTitle from "../HandTitle/HandTitle";
 import InteractiveHand from "../InteractiveHand/InteractiveHand";
 import Paytable from "../Paytable/Paytable";
 import PickPairsHand from "../PickPairsHand/PickPairsHand";
+import ShockwavePokerShell from "../ShockwavePokerShell/ShockwavePokerShell";
 import VolumeModal from "../VolumeModal/VolumeModal";
 import WinMeter from "../WinMeter/WinMeter";
 import "./Main.scss";
@@ -1646,6 +1647,7 @@ function Main() {
                   : null
               }
             />
+            <ShockwavePokerShell gameId={selectedGameId} />
             <HandTitle gameState={gameState} title={handResult?.title ?? ""} />
             {selectedGame.playMode === "pick-pairs" ? (
               <PickPairsHand

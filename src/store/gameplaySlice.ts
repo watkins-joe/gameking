@@ -54,7 +54,7 @@ export function createInitialGameplayState(): GameplayState {
     handState: INITIAL_HAND_STATE.map((card) => ({ ...card })),
     handResult: null,
     pickPairsRound: null,
-    isShockwaveModeActive: false,
+    isShockwaveModeActive: true, // TODO: DEBUG
     isSuperShockwaveModeActive: false,
   };
 }
