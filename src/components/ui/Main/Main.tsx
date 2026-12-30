@@ -108,7 +108,6 @@ import WinMeter from "../WinMeter/WinMeter";
 import "./Main.scss";
 const DEAL_CARD_DELAY_MS = 120;
 const BET_COLUMN_DELAY_MS = 180;
-const RESET_CONFIRMATION_TIMEOUT_MS = 5000;
 const PLAY_CREDITS_INITIAL_DELAY_MS = 10000;
 const PLAY_CREDITS_VISIBLE_MS = 5000;
 const PLAY_CREDITS_HIDDEN_MS = 5000;
@@ -233,8 +232,6 @@ function Main() {
   const payoutAnimationFrameRef = useRef<number | null>(null);
   const finishPayoutCountUpRef = useRef<(() => void) | null>(null);
   const resetConfirmationTimeoutRef = useRef<number | null>(null);
-  const [isResetConfirmationActive, setIsResetConfirmationActive] =
-    useState(false);
   const [isCountingPayout, setIsCountingPayout] = useState(false);
   const [isPlayCreditsVisible, setIsPlayCreditsVisible] = useState(false);
 
@@ -390,20 +387,6 @@ function Main() {
   function handleResetBalance() {
     if (isRoundActive) return;
 
-    if (!isResetConfirmationActive) {
-      setIsResetConfirmationActive(true);
-      resetConfirmationTimeoutRef.current = window.setTimeout(() => {
-        setIsResetConfirmationActive(false);
-        resetConfirmationTimeoutRef.current = null;
-      }, RESET_CONFIRMATION_TIMEOUT_MS);
-      return;
-    }
-
-    if (resetConfirmationTimeoutRef.current !== null) {
-      window.clearTimeout(resetConfirmationTimeoutRef.current);
-      resetConfirmationTimeoutRef.current = null;
-    }
-    setIsResetConfirmationActive(false);
     soundManager.play("creditIn");
     dispatch(setBalanceCents(STARTING_BALANCE_CENTS));
     dispatch(setDisplayBalanceCents(STARTING_BALANCE_CENTS));
@@ -1813,7 +1796,6 @@ function Main() {
           canBetMax={canAffordMaxBet}
           isRoundActive={isRoundActive}
           isBetting={isBetting}
-          isResetConfirmationActive={isResetConfirmationActive}
           gameName={isBlackjackSelected ? "BLACKJACK" : selectedGame.name}
           primaryAction={primaryAction}
           betUpAction={blackjackBetUpAction}

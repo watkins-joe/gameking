@@ -1,9 +1,11 @@
+import { useEffect } from "react";
 import {
   BETTING_OPTIONS,
   DENOMINATIONS,
   type BetAmount,
   type Denomination,
 } from "../../../config/gameConfig";
+import { useMultiPressConfirm } from "../../../hooks/useMultiPressConfirm";
 import { useAppSelector } from "../../../store/hooks";
 import Button from "../Button/Button";
 import "./Controls.scss";
@@ -28,7 +30,6 @@ interface ControlsProps {
   canBetMax: boolean;
   isRoundActive: boolean;
   isBetting: boolean;
-  isResetConfirmationActive: boolean;
   gameName: string;
   primaryAction: PrimaryControlAction;
   betUpAction?: ControlButtonAction;
@@ -49,7 +50,6 @@ function Controls({
   canBetMax,
   isRoundActive,
   isBetting,
-  isResetConfirmationActive,
   gameName,
   primaryAction,
   betUpAction,
@@ -86,6 +86,11 @@ function Controls({
       onBetMax(maxBet);
     },
   };
+  const reset = useMultiPressConfirm(onResetBalance);
+
+  useEffect(() => {
+    if (isRoundActive) reset.cancel();
+  }, [isRoundActive, reset]);
 
   return (
     <>
@@ -134,13 +139,15 @@ function Controls({
       </div>
       <div className="game-info">
         <button
-          aria-label="Reset balance by clicking twice"
-          className={`game-name${isResetConfirmationActive ? " confirming" : ""}`}
+          aria-label="Reset balance by pressing five times"
+          className={`game-name${reset.count > 0 ? " confirming" : ""}`}
           disabled={isRoundActive}
-          onClick={onResetBalance}
+          onClick={reset.press}
           type="button"
         >
-          {isResetConfirmationActive ? "ARE YOU SURE?" : gameName}
+          {reset.count > 0
+            ? `ARE YOU SURE? (${reset.count}/${reset.required})`
+            : gameName}
         </button>
         <button
           aria-label="Open sound volume settings"
